@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>F.3 Physics Inquiry Lab — Electrostatics &amp; Attraction (ESR Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .touch-btn {
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+    .step-tab.active {
+      background: #1e3a8a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.28);
+    }
+    .step-tab.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: #e2e8f0;
+      color: #64748b;
+    }
+    .flow-slot {
+      min-height: 50px;
+      transition: all 0.18s ease;
+    }
+    .flow-slot.drag-over {
+      border-color: #2563eb !important;
+      background: #dbeafe !important;
+      transform: scale(1.02);
+    }
+    .flow-chip {
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .flow-chip.selected-chip {
+      outline: 3px solid #2563eb;
+      background: #eff6ff;
+      transform: scale(1.03);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-indigo-600 flex items-center justify-center text-lg font-bold shadow">
+          ⚡
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight" data-en="F.3 Physics: Electrostatics Inquiry Lab" data-bi="F.3 Physics: Electrostatics Inquiry Lab｜中三物理：靜電高階探究實驗">
+            F.3 Physics: Electrostatics Inquiry Lab
+          </h1>
+          <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
+            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-medium">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="syncStatusText">Connecting...</span>
+            </span>
+            <span id="studentIdentityBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="langToggleBtn" onclick="toggleLanguage()" class="touch-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-sky-300 flex items-center gap-1.5">
+          <span>🌐</span>
+          <span id="langToggleLabel">EN → EN/中</span>
+        </button>
+
+        <button id="switchIdentityBtn" onclick="openLoginModal()" class="touch-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200">
+          <span data-en="Switch" data-bi="切換身分">Switch</span>
+        </button>
+
+        <button id="teacherPanelBtn" onclick="openTeacherAuth()" class="touch-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white shadow flex items-center gap-1">
+          <span>👩‍🏫</span>
+          <span data-en="Teacher" data-bi="教師後台">Teacher</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="firebaseDiagBanner" class="hidden bg-amber-500 text-slate-950 px-4 py-2 text-xs sm:text-sm font-medium">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span id="firebaseDiagBannerText">Cloud database needs configuration. Using local cross-tab sync fallback.</span>
+        <button onclick="openDiagModal()" class="px-3 py-1 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+          <span data-en="Fix / Diagnostics" data-bi="診斷與修復">Fix / Diagnostics</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TEACHER FOCUS PROMPT BANNER ==================== -->
+  <div id="focusPromptBar" class="hidden bg-indigo-50 border-b border-indigo-200 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center gap-2 text-indigo-900 text-sm font-semibold">
+      <span class="text-lg">📢</span>
+      <span id="focusPromptText"></span>
+    </div>
+  </div>
+
+  <!-- ==================== HANDS-ON LAB PAUSE OVERLAY ==================== -->
+  <div id="pauseOverlay" class="hidden fixed inset-0 z-40 bg-slate-900/92 backdrop-blur-sm flex items-center justify-center p-6 text-white">
+    <div class="max-w-lg w-full bg-slate-800/90 border border-slate-600 rounded-3xl p-8 text-center shadow-2xl">
+      <div class="text-6xl mb-4">⚡</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-3" data-en="Hands-On Physics Lab Time!" data-bi="Hands-On Physics Lab Time!｜實體靜電實驗時間！">
+        Hands-On Physics Lab Time!
+      </h2>
+      <p class="text-slate-200 text-base sm:text-lg leading-relaxed mb-5" data-en="Put down your iPad and test the unknown polystyrene strip carefully. Your teacher will unlock the screen when it is time to record." data-bi="Put down your iPad and test the unknown polystyrene strip carefully.<br>請先放下 iPad，專心測試未知發泡膠條的靜電反應，待老師解鎖後再作記錄。">
+        Put down your iPad and test the unknown polystyrene strip carefully. Your teacher will unlock the screen when it is time to record.
+      </p>
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-700 text-amber-300 text-sm font-semibold">
+        <span>🔒</span>
+        <span data-en="Waiting for teacher to unlock..." data-bi="等待老師解鎖畫面...">Waiting for teacher to unlock...</span>
+      </div>
+      <div class="mt-6">
+        <button onclick="openTeacherAuth()" class="text-xs text-slate-400 underline hover:text-white">
+          <span data-en="Teacher Login" data-bi="教師登入">Teacher Login</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- ==================== STUDENT PANEL ==================== -->
+    <section id="studentPanel" class="space-y-5">
+
+      <!-- Core Inquiry Question Banner (NO "Neutral" spoiler!) -->
+      <div class="bg-gradient-to-r from-indigo-800 via-blue-800 to-slate-900 rounded-2xl p-4 sm:p-5 text-white shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-2.5 py-1 rounded-full mb-2">
+              <span>🔍</span>
+              <span data-en="Core Inquiry Question" data-bi="Core Inquiry Question｜核心探究命題">Core Inquiry Question</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold leading-snug" data-en="When two objects attract each other, does it ALWAYS mean they carry opposite charges?" data-bi="When two objects attract each other, does it ALWAYS mean they carry opposite charges?<br><span class='text-sky-200 text-base font-semibold'>當兩個物體互相吸引時，是否一定代表兩者帶有相反電荷？</span>">
+              When two objects attract each other, does it ALWAYS mean they carry opposite charges?
+            </h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs sm:text-sm bg-white/10 px-3 py-2 rounded-xl border border-white/15">
+            <span>➕ <span data-en="Positively Charged" data-bi="帶正電">Positively Charged</span></span>
+            <span class="opacity-40">|</span>
+            <span>➖ <span data-en="Negatively Charged" data-bi="帶負電">Negatively Charged</span></span>
+            <span class="opacity-40">|</span>
+            <span>❓ <span data-en="Not Identified" data-bi="未判斷">Not Identified</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Step Navigation Bar -->
+      <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="studentStepNav">
+        <button id="tabBtn1" onclick="switchStudentStep(1)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>1️⃣</span>
+          <span data-en="Round 1: Plastic Rod" data-bi="1. 首輪：膠棒測試">Round 1: Plastic Rod</span>
+          <span id="lockIcon1" class="hidden">🔒</span>
+        </button>
+        <button id="tabBtn2" onclick="switchStudentStep(2)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>2️⃣</span>
+          <span data-en="Peer Review Wall" data-bi="2. 跨組互評牆">Peer Review Wall</span>
+          <span id="lockIcon2">🔒</span>
+        </button>
+        <button id="tabBtn3" onclick="switchStudentStep(3)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>3️⃣</span>
+          <span data-en="Round 2: Glass Rod &amp; Growth" data-bi="3. 次輪：玻璃棒與成長">Round 2: Glass Rod &amp; Growth</span>
+          <span id="lockIcon3">🔒</span>
+        </button>
+        <button id="tabBtn4" onclick="switchStudentStep(4)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>4️⃣</span>
+          <span data-en="5-Min Mastery Quiz" data-bi="4. 最後 5 分鐘小測">5-Min Mastery Quiz</span>
+          <span id="lockIcon4">🔒</span>
+        </button>
+        <button id="tabBtn5" onclick="switchStudentStep(5)" class="step-tab touch-btn flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 flex items-center gap-1.5">
+          <span>5️⃣</span>
+          <span data-en="Induction Sim &amp; Flowchart" data-bi="5. 感應模擬與流程圖">Induction Sim &amp; Flowchart</span>
+          <span id="lockIcon5">🔒</span>
+        </button>
+      </nav>
+
+      <!-- ==================== STEP 1: ROUND 1 (RUBBED PLASTIC ROD ONLY) ==================== -->
+      <div id="stepView1" class="space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold mb-1.5">
+                <span>⚡</span>
+                <span data-en="Trial 1 Discovery (v1) • Embracing Mistakes" data-bi="初步嘗試 (v1) • 容錯文化：歡迎呈現初步推論">Trial 1 Discovery (v1) • Embracing Mistakes</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Round 1: Test the Unknown Polystyrene Strip with the Rubbed Plastic Rod ONLY" data-bi="首輪探究：只用「摩擦後的膠棒」測試未知發泡膠條">
+                Round 1: Test the Unknown Polystyrene Strip with the Rubbed Plastic Rod ONLY
+              </h3>
+            </div>
+            <div id="r1SavedBadge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              ✅ <span data-en="Round 1 Submitted" data-bi="已提交首輪記錄">Round 1 Submitted</span>
+            </div>
+          </div>
+
+          <!-- Prior Lesson Recall Card (Student fills in rod charges themselves!) -->
+          <div class="bg-indigo-50/70 rounded-2xl p-4 border border-indigo-200 mb-5">
+            <div class="text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1" data-en="Part A — Prior Lesson Recall (Record the rod charges from our last lesson)" data-bi="甲部 — 重溫上堂所學（請自行記錄摩擦後膠棒與玻璃棒所帶電荷）">
+              Part A — Prior Lesson Recall (Record the rod charges from our last lesson)
+            </div>
+            <p class="text-xs text-indigo-700 mb-3" data-en="Recall: Like charges repel; unlike charges attract. What charge does each rubbed rod carry?" data-bi="重溫：同性相斥、異性相吸。摩擦後的膠棒和玻璃棒分別帶甚麼電荷？">
+              Recall: Like charges repel; unlike charges attract. What charge does each rubbed rod carry?
+            </p>
+            <div id="priorRecallGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Part B: Unknown Polystyrene Strip Test with Rubbed Plastic Rod -->
+          <div id="round1ExperimentCard" class="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 mb-5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Part C: Round 1 Drag & Drop Sentence Builder -->
+          <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-sm font-extrabold text-slate-800" data-en="Part C — Group Conclusion Builder (v1): Drag &amp; Drop blocks to form your sentence" data-bi="丙部 — 小組初步結論組裝 (v1)：拖放積木拼出推論句子">
+                Part C — Group Conclusion Builder (v1): Drag &amp; Drop blocks to form your sentence
+              </label>
+              <button type="button" onclick="resetR1SentenceBuilder()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">
+                🔄 <span data-en="Clear Sentence" data-bi="清除句子">Clear Sentence</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3" data-en="Drag any block into a dashed box (or tap a block, then tap a box on iPad). Tap a filled box to remove it." data-bi="將下方積木拖入虛線框（在 iPad 上可先點選積木，再點虛線框）；點選已填格子即可移除。">
+              Drag any block into a dashed box (or tap a block, then tap a box on iPad). Tap a filled box to remove it.
+            </p>
+
+            <div id="r1SentenceBank" class="space-y-2.5 bg-white rounded-xl p-3 border border-slate-200 mb-4"></div>
+
+            <!-- Sentence Frame -->
+            <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Round 1 Conclusion Sentence" data-bi="首輪結論句子">
+                Round 1 Conclusion Sentence
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                <div id="r1Slot1" onclick="handleR1SlotTap(1)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 1)" class="flow-slot min-w-[165px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">
+                  + Object
+                </div>
+                <div id="r1Slot2" onclick="handleR1SlotTap(2)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 2)" class="flow-slot min-w-[235px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">
+                  + Observation
+                </div>
+                <span class="text-slate-600 font-extrabold">, so</span>
+                <div id="r1Slot3" onclick="handleR1SlotTap(3)" ondragover="handleR1DragOver(event)" ondragleave="handleR1DragLeave(event)" ondrop="handleR1Drop(event, 3)" class="flow-slot min-w-[180px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">
+                  + Conclusion
+                </div>
+                <span class="text-slate-600 font-extrabold">.</span>
+              </div>
+            </div>
+
+            <div class="mt-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+              <div class="text-[11px] font-bold text-indigo-700 mb-0.5" data-en="📝 Your Built Conclusion:" data-bi="📝 已組裝的英文結論預覽：">📝 Your Built Conclusion:</div>
+              <div id="r1SentencePreview" class="text-sm font-semibold text-slate-800 whitespace-pre-line leading-relaxed"></div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span class="text-xs text-slate-500" data-en="💡 Initial ideas are valuable scientific evidence — you will test them further in Round 2!" data-bi="💡 初步推論是寶貴的科學證據，稍後次輪實驗將進行進一步驗證！">
+                💡 Initial ideas are valuable scientific evidence — you will test them further in Round 2!
+              </span>
+              <button id="submitR1Btn" onclick="submitRound1()" class="touch-btn px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+                <span>📤</span>
+                <span data-en="Submit Round 1 (v1)" data-bi="提交首輪結果 (v1)">Submit Round 1 (v1)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 2: PEER REVIEW WALL ==================== -->
+      <div id="stepView2" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold mb-1">
+                <span>💬</span>
+                <span data-en="Embracing Mistakes • Cross-Group Peer Review" data-bi="容錯文化 • 跨組即時互評牆">Embracing Mistakes • Cross-Group Peer Review</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Class Round 1 Findings — Check Each Group's Reasoning!" data-bi="全班首輪結果一覽 — 檢視各組的實驗觀察與推論！">
+                Class Round 1 Findings — Check Each Group's Reasoning!
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Check whether each group's sentence matches their experimental result, and leave a constructive physics comment." data-bi="檢查每組的結論句子是否吻合其實驗結果，並留下具建設性的物理評論。">
+                Check whether each group's sentence matches their experimental result, and leave a constructive physics comment.
+              </p>
+            </div>
+            <div id="peerWallProgress" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+              0 / 9 Groups
+            </div>
+          </div>
+
+          <div id="peerWallGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 3: ROUND 2 (RUBBED GLASS ROD & VISIBLE GROWTH) ==================== -->
+      <div id="stepView3" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold mb-1.5">
+                <span>🔎</span>
+                <span data-en="Visible Growth (v1 → v2) • Second-Rod Cognitive Conflict" data-bi="看得見的成長 (v1 → v2) • 次輪玻璃棒驗證與認知衝突">Visible Growth (v1 → v2) • Second-Rod Cognitive Conflict</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Round 2: Test the SAME Polystyrene Strip with the Rubbed Glass Rod" data-bi="次輪驗證：用「摩擦後的玻璃棒」測試同一條發泡膠條">
+                Round 2: Test the SAME Polystyrene Strip with the Rubbed Glass Rod
+              </h3>
+              <p class="text-sm text-slate-600 mt-1" data-en="Bring the rubbed glass rod near the same polystyrene strip. Does the result match your Round 1 prediction? Update your conclusion!" data-bi="將摩擦後的玻璃棒靠近同一條發泡膠條。結果是否符合你的首輪預測？請根據實證更新結論！">
+                Bring the rubbed glass rod near the same polystyrene strip. Does the result match your Round 1 prediction? Update your conclusion!
+              </p>
+            </div>
+            <div id="r2SavedBadge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              🌟 <span data-en="Round 2 Verified" data-bi="已完成次輪驗證">Round 2 Verified</span>
+            </div>
+          </div>
+
+          <!-- Flexible Mode Selector: Confirm vs Revise -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-5">
+            <div class="text-xs font-bold text-slate-700 mb-2" data-en="How did the Rubbed Glass Rod test change your group's thinking?" data-bi="加入玻璃棒測試後，你們小組的想法有甚麼變化？">
+              How did the Rubbed Glass Rod test change your group's thinking?
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="modeConfirmBtn" onclick="setGrowthMode('confirm')" class="touch-btn text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 transition">
+                <div class="font-bold text-sm text-emerald-900 flex items-center gap-1.5">
+                  <span>✅</span>
+                  <span data-en="Mode A: Confirmed &amp; Completed (v1 Cautious)" data-bi="模式 A：確認首輪謹慎推論並補全實證">Mode A: Confirmed &amp; Completed (v1 Cautious)</span>
+                </div>
+                <div class="text-xs text-emerald-700 mt-0.5" data-en="We chose 'Not Identified' in Round 1 and now add the Glass Rod evidence." data-bi="我們首輪已選「未判斷」，現加入玻璃棒實證完善結論。">
+                  We chose 'Not Identified' in Round 1 and now add the Glass Rod evidence.
+                </div>
+              </button>
+              <button id="modeReviseBtn" onclick="setGrowthMode('revise')" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 transition">
+                <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                  <span>🔄</span>
+                  <span data-en="Mode B: Revised Thinking (v1 → v2)" data-bi="模式 B：發現認知衝突並修正結論 (v1 → v2)">Mode B: Revised Thinking (v1 → v2)</span>
+                </div>
+                <div class="text-xs text-slate-600 mt-0.5" data-en="We thought attraction meant opposite charge in Round 1, and now revised our model!" data-bi="我們首輪以為相吸必為異性電荷，現根據兩支棒均吸引的實證修正想法！">
+                  We thought attraction meant opposite charge in Round 1, and now revised our model!
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Round 2 Experiment Card (with Round 1 Reference side-by-side) -->
+          <div id="round2ExperimentCard" class="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 mb-5"></div>
+
+          <!-- Reflection Tags -->
+          <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-200 mb-5">
+            <div class="text-xs font-bold text-amber-900 mb-2" data-en="Select what helped your group grow (optional):" data-bi="點選促成小組思考突破的關鍵發現（可多選）：">
+              Select what helped your group grow (optional):
+            </div>
+            <div id="reflectionTagsList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Round 2 Drag & Drop Sentence Builder (2 lines) -->
+          <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-sm font-extrabold text-slate-800" data-en="Final Conclusion Builder (v2): Drag &amp; Drop blocks to explain BOTH rod tests" data-bi="最終結論組裝 (v2)：拖放積木拼出結合兩支棒測試的結論">
+                Final Conclusion Builder (v2): Drag &amp; Drop blocks to explain BOTH rod tests
+              </label>
+              <button type="button" onclick="resetR2SentenceBuilder()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">
+                🔄 <span data-en="Clear Sentences" data-bi="清除句子">Clear Sentences</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3" data-en="Drag any block into a dashed box (or tap a block, then tap a box on iPad). Each sentence appears on a new line." data-bi="拖放積木至虛線框（iPad 可先點積木再點格子），每句將自動換行顯示。">
+              Drag any block into a dashed box (or tap a block, then tap a box on iPad). Each sentence appears on a new line.
+            </p>
+
+            <div id="r2SentenceBank" class="space-y-2.5 bg-white rounded-xl p-3 border border-slate-200 mb-4"></div>
+
+            <div class="space-y-3">
+              <!-- Sentence 1 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 1" data-bi="句子 1">Sentence 1</div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r2Slot1" onclick="handleR2SlotTap(1)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 1)" class="flow-slot min-w-[165px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">+ Object</div>
+                  <div id="r2Slot2" onclick="handleR2SlotTap(2)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 2)" class="flow-slot min-w-[245px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">+ Observation</div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r2Slot3" onclick="handleR2SlotTap(3)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 3)" class="flow-slot min-w-[210px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">+ Conclusion</div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+
+              <!-- Sentence 2 -->
+              <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2" data-en="Sentence 2" data-bi="句子 2">Sentence 2</div>
+                <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div id="r2Slot4" onclick="handleR2SlotTap(4)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 4)" class="flow-slot min-w-[165px] px-3 py-2 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 flex items-center justify-center text-xs text-purple-500 font-bold cursor-pointer">+ Object</div>
+                  <div id="r2Slot5" onclick="handleR2SlotTap(5)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 5)" class="flow-slot min-w-[245px] px-3 py-2 border-2 border-dashed border-blue-300 rounded-xl bg-blue-50/40 flex items-center justify-center text-xs text-blue-500 font-bold cursor-pointer">+ Observation</div>
+                  <span class="text-slate-600 font-extrabold">, so</span>
+                  <div id="r2Slot6" onclick="handleR2SlotTap(6)" ondragover="handleR2DragOver(event)" ondragleave="handleR2DragLeave(event)" ondrop="handleR2Drop(event, 6)" class="flow-slot min-w-[210px] px-3 py-2 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/40 flex items-center justify-center text-xs text-emerald-600 font-bold cursor-pointer">+ Conclusion</div>
+                  <span class="text-slate-600 font-extrabold">.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <div class="text-[11px] font-bold text-emerald-800 mb-0.5" data-en="📝 Your Built Final Conclusion (v2):" data-bi="📝 已組裝的最終結論預覽 (v2)：">📝 Your Built Final Conclusion (v2):</div>
+              <div id="r2SentencePreview" class="text-sm font-semibold text-slate-800 whitespace-pre-line leading-relaxed"></div>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+              <button id="submitR2Btn" onclick="submitRound2()" class="touch-btn px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+                <span>🌟</span>
+                <span data-en="Save Round 2 &amp; Generate Growth Card" data-bi="儲存次輪驗證並生成成長見證卡">Save Round 2 &amp; Generate Growth Card</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visible Growth Card -->
+        <div id="visibleGrowthCard" class="hidden bg-gradient-to-br from-emerald-50 via-white to-sky-50 rounded-2xl shadow-md border-2 border-emerald-300 p-5"></div>
+      </div>
+
+      <!-- ==================== STEP 4: FINAL 5-MIN MASTERY QUIZ ==================== -->
+      <div id="stepView4" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold mb-1">
+                <span>🎯</span>
+                <span data-en="Deliberate Practice • Individual Exit Ticket" data-bi="刻意練習 • 最後 5 分鐘個人小測">Deliberate Practice • Individual Exit Ticket</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Final 5-Min Mastery Quiz (5 Questions)" data-bi="課末 5 分鐘個人刻意練習小測（5 題）">
+                Final 5-Min Mastery Quiz (5 Questions)
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Answer individually using your Class No. Instant diagnostic feedback will appear right after submission." data-bi="請以個人學號獨立作答，提交後將即時顯示逐題診斷解析。">
+                Answer individually using your Class No. Instant diagnostic feedback will appear right after submission.
+              </p>
+            </div>
+            <div id="quizScoreBadge" class="hidden px-4 py-2 rounded-xl bg-purple-600 text-white font-extrabold text-sm shadow"></div>
+          </div>
+
+          <div id="quizContainer" class="space-y-4"></div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500" id="quizIdentityHint"></span>
+            <button id="submitQuizBtn" onclick="submitQuiz()" class="touch-btn px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+              <span>✅</span>
+              <span data-en="Submit My 5-Min Quiz" data-bi="提交個人 5 分鐘小測">Submit My 5-Min Quiz</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 5: INTERACTIVE CHARGE-INDUCTION SIM + FLOWCHART ==================== -->
+      <div id="stepView5" class="hidden space-y-5">
+
+        <!-- Part A: Interactive Charge-Induction Visualizer -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold mb-1">
+                <span>🔬</span>
+                <span data-en="Interactive Physics Simulation • Charge Induction" data-bi="互動物理模擬 • 靜電感應原理">Interactive Physics Simulation • Charge Induction</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Why Does ANY Charged Rod Attract a Neutral Polystyrene Strip?" data-bi="為甚麼任何帶電棒都能吸引「中性」發泡膠條？">
+                Why Does ANY Charged Rod Attract a Neutral Polystyrene Strip?
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Switch between the Negative Plastic Rod and Positive Glass Rod, then slide the rod closer to see how charges shift inside the neutral strip!" data-bi="切換帶負電的膠棒或帶正電的玻璃棒，並拖動滑桿靠近發泡膠條，觀察中性物體內部的電荷分佈變化！">
+                Switch between the Negative Plastic Rod and Positive Glass Rod, then slide the rod closer to see how charges shift inside the neutral strip!
+              </p>
+            </div>
+          </div>
+
+          <!-- Sim Controls -->
+          <div class="flex flex-wrap items-center gap-3 bg-slate-50 rounded-xl p-3 border border-slate-200 mb-4">
+            <div class="flex items-center gap-2">
+              <button id="simNegBtn" onclick="setSimRod('neg')" class="touch-btn px-3.5 py-2 rounded-xl border-2 border-blue-600 bg-blue-600 text-white text-xs font-bold shadow">
+                ➖ <span data-en="Plastic Rod (−)" data-bi="膠棒 (−)">Plastic Rod (−)</span>
+              </button>
+              <button id="simPosBtn" onclick="setSimRod('pos')" class="touch-btn px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-bold">
+                ➕ <span data-en="Glass Rod (+)" data-bi="玻璃棒 (+)">Glass Rod (+)</span>
+              </button>
+            </div>
+
+            <div class="flex-1 min-w-[200px] flex items-center gap-3">
+              <span class="text-xs font-bold text-slate-600 whitespace-nowrap" data-en="Rod Distance:" data-bi="距離：">Rod Distance:</span>
+              <input id="simDistSlider" type="range" min="0" max="100" value="15" oninput="drawInductionSim()" class="w-full accent-indigo-600 cursor-pointer" />
+              <span id="simDistLabel" class="text-xs font-extrabold text-indigo-700 min-w-[54px] text-right">Far</span>
+            </div>
+          </div>
+
+          <!-- Interactive Canvas -->
+          <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
+            <canvas id="inductionCanvas" width="880" height="290" class="w-full h-auto block"></canvas>
+          </div>
+          <div id="simCaption" class="mt-3 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-semibold text-sky-900"></div>
+        </div>
+
+        <!-- Part B: Drag & Drop Electrostatics Logic Flowchart -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold mb-1">
+                <span>🧩</span>
+                <span data-en="Enrichment Challenge • Logic Flowchart" data-bi="拔尖延伸挑戰 • 邏輯流程圖">Enrichment Challenge • Logic Flowchart</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-en="Build the Charge Identification Flowchart (Why Repulsion Is the Only Sure Test)" data-bi="建構電荷辨別流程圖（為何「相斥」是唯一確定帶電的測試）">
+                Build the Charge Identification Flowchart (Why Repulsion Is the Only Sure Test)
+              </h3>
+              <p class="text-sm text-slate-600 mt-0.5" data-en="Drag (or tap on iPad) the correct logic blocks into the 4 dashed boxes, check your answer, and download your revision card!" data-bi="拖放（或點擊）正確積木至 4 個虛線框，核對正確後可一鍵下載溫習流程圖！">
+                Drag (or tap on iPad) the correct logic blocks into the 4 dashed boxes, check your answer, and download your revision card!
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="resetFlowchart()" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300">
+                🔄 <span data-en="Reset" data-bi="重設">Reset</span>
+              </button>
+              <button onclick="checkFlowchart()" class="touch-btn px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow">
+                ✅ <span data-en="Check Flowchart" data-bi="核對流程圖">Check Flowchart</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-5">
+            <div class="text-xs font-bold text-slate-600 mb-2" data-en="Logic Block Bank (4 correct blocks + 2 distractors):" data-bi="邏輯積木庫（4 個正確步驟 + 2 個干擾項）：">
+              Logic Block Bank (4 correct blocks + 2 distractors):
+            </div>
+            <div id="flowchartBank" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="bg-gradient-to-b from-slate-50 to-white rounded-2xl border border-slate-200 p-4 sm:p-6 overflow-x-auto">
+            <div class="min-w-[600px] flex flex-col items-center">
+              <div class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm shadow">
+                ⚡ <span data-en="Step 1: Bring Negatively Charged Plastic Rod (−) near Object X" data-bi="第一步：將帶負電膠棒 (−) 靠近未知物體 X">Step 1: Bring Negatively Charged Plastic Rod (−) near Object X</span>
+              </div>
+
+              <div class="w-0.5 h-5 bg-slate-400"></div>
+              <div class="w-[62%] h-0.5 bg-slate-400"></div>
+
+              <div class="w-full grid grid-cols-2 gap-6">
+                <!-- Left: Repels -->
+                <div class="flex flex-col items-center">
+                  <div class="w-0.5 h-4 bg-blue-500"></div>
+                  <div class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold mb-2">
+                    ↔️ <span data-en="Repels" data-bi="相斥">Repels</span>
+                  </div>
+                  <div id="flowSlot1" onclick="handleSlotTap(1)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 1)" class="flow-slot w-full max-w-[240px] border-2 border-dashed border-slate-400 rounded-xl bg-white p-2.5 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                    + Tap / Drop Conclusion
+                  </div>
+                </div>
+
+                <!-- Right: Attracts -->
+                <div class="flex flex-col items-center">
+                  <div class="w-0.5 h-4 bg-amber-500"></div>
+                  <div class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold mb-2">
+                    🧲 <span data-en="Attracts" data-bi="相吸">Attracts</span>
+                  </div>
+                  <div id="flowSlot2" onclick="handleSlotTap(2)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 2)" class="flow-slot w-full max-w-[260px] border-2 border-dashed border-slate-400 rounded-xl bg-white p-2.5 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                    + Tap / Drop Status
+                  </div>
+
+                  <div class="w-0.5 h-4 bg-slate-400"></div>
+                  <div class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 font-bold text-xs text-center">
+                    ➕ <span data-en="Step 2: Bring Positively Charged Glass Rod (+) near X" data-bi="第二步：將帶正電玻璃棒 (+) 靠近 X">Step 2: Bring Positively Charged Glass Rod (+) near X</span>
+                  </div>
+
+                  <div class="w-0.5 h-4 bg-slate-400"></div>
+                  <div class="w-[70%] h-0.5 bg-slate-400"></div>
+
+                  <div class="w-full grid grid-cols-2 gap-3">
+                    <!-- Sub-left: Repels -->
+                    <div class="flex flex-col items-center">
+                      <div class="w-0.5 h-3 bg-rose-500"></div>
+                      <div class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold mb-1.5">
+                        ↔️ <span data-en="Repels" data-bi="相斥">Repels</span>
+                      </div>
+                      <div id="flowSlot3" onclick="handleSlotTap(3)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 3)" class="flow-slot w-full border-2 border-dashed border-slate-400 rounded-xl bg-white p-2 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                        + Conclusion
+                      </div>
+                    </div>
+
+                    <!-- Sub-right: Attracts -->
+                    <div class="flex flex-col items-center">
+                      <div class="w-0.5 h-3 bg-emerald-500"></div>
+                      <div class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold mb-1.5">
+                        🧲 <span data-en="Attracts" data-bi="相吸">Attracts</span>
+                      </div>
+                      <div id="flowSlot4" onclick="handleSlotTap(4)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 4)" class="flow-slot w-full border-2 border-dashed border-slate-400 rounded-xl bg-white p-2 flex items-center justify-center text-xs text-slate-400 font-semibold text-center cursor-pointer">
+                        + Conclusion
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="flowchartFeedback" class="hidden mt-4 p-4 rounded-xl border text-sm font-semibold flex flex-wrap items-center justify-between gap-3">
+            <span id="flowchartFeedbackText"></span>
+            <button id="downloadFlowBtn" onclick="downloadFlowchartImage()" class="hidden touch-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow flex items-center gap-1.5">
+              <span>⬇️</span>
+              <span data-en="Download Revision Card (PNG)" data-bi="下載溫習流程圖 (PNG)">Download Revision Card (PNG)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TEACHER PANEL (PASSWORD-PROTECTED) ==================== -->
+    <section id="teacherPanel" class="hidden space-y-5">
+      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Teacher Command Centre • 教師即時診斷後台</div>
+            <h2 class="text-lg sm:text-xl font-extrabold">F.3 Physics Electrostatics ESR Dashboard</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openDiagModal()" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-sky-300">
+              🔧 Firebase Diagnostics
+            </button>
+            <button onclick="exportClassCSV()" class="touch-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+              📥 Export CSV
+            </button>
+            <button onclick="exitTeacherPanel()" class="touch-btn px-3.5 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold">
+              ← Student View
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-4" id="teacherClassPills"></div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-700 text-xs">
+          <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+            <span class="text-slate-300 font-semibold">👥 <span id="groupCountClassLabel">3A</span> Groups:</span>
+            <select id="teacherGroupCountSelect" onchange="updateClassGroupCount(this.value)" class="bg-slate-900 text-white font-bold rounded-lg px-2 py-1 border border-slate-600">
+              <option value="4">4 組</option>
+              <option value="5">5 組</option>
+              <option value="6">6 組</option>
+              <option value="7">7 組</option>
+              <option value="8">8 組</option>
+              <option value="9" selected>9 組</option>
+              <option value="10">10 組</option>
+              <option value="11">11 組</option>
+              <option value="12">12 組</option>
+            </select>
+          </div>
+
+          <button id="anonModeBtn" onclick="toggleAnonymousMode()" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-200">
+            🕶️ Anonymous Projection: OFF
+          </button>
+
+          <button onclick="autoFillMissingGroups()" class="touch-btn px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+            ⚡ Auto-Fill Missing Groups (Demo)
+          </button>
+
+          <button onclick="clearClassData()" class="touch-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold ml-auto">
+            🗑️ Clear Class Data
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Stage Pacing Locks + Pause iPads -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-base font-extrabold text-slate-900">🎛️ Pacing &amp; Page Lock Controls (<span id="pacingClassLabel">3A</span>)</h3>
+          <div class="flex items-center gap-2">
+            <button onclick="setAllLocks(true)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">🔓 Unlock All</button>
+            <button onclick="setAllLocks(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold">🔒 Step 1 Only</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4" id="teacherLockGrid"></div>
+        <div class="flex flex-wrap gap-2">
+          <input id="teacherFocusInput" type="text" class="flex-1 min-w-[220px] rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm" placeholder="Push live focus prompt to student iPads (e.g. Compare Team Alpha & Team Beta!)" />
+          <button onclick="pushFocusPrompt()" class="touch-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">📢 Push Prompt</button>
+          <button onclick="clearFocusPrompt()" class="touch-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Clear</button>
+        </div>
+      </div>
+
+      <!-- Smart Conflict Detector -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">🚨 Smart Conflict &amp; Misconception Detector</h3>
+            <p class="text-xs text-slate-500">Flags Round 1 attraction over-conclusions ("Attracts → Positively Charged"), rod-charge recall errors, and cross-group discrepancies.</p>
+          </div>
+          <button onclick="openComparisonModal()" class="touch-btn px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">
+            📽️ Project Anonymous Comparison
+          </button>
+        </div>
+        <div id="conflictDetectorList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Live Group Matrix -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-base font-extrabold text-slate-900">📊 Live Group Inquiry Matrix (Round 1 → Round 2 Growth)</h3>
+          <span id="teacherMatrixSummary" class="text-xs font-bold text-slate-600"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="p-2.5 font-bold">Group</th>
+                <th class="p-2.5 font-bold">Prior Rod Recall</th>
+                <th class="p-2.5 font-bold">Round 1 (Plastic Rod)</th>
+                <th class="p-2.5 font-bold">Round 2 (Glass Rod)</th>
+                <th class="p-2.5 font-bold">Peer Check &amp; Growth</th>
+                <th class="p-2.5 font-bold">Built Sentences</th>
+              </tr>
+            </thead>
+            <tbody id="teacherMatrixBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live 5-Min Quiz Analytics -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">🎯 Final 5-Min Deliberate Practice Quiz Analytics</h3>
+            <p class="text-xs text-slate-500">Live per-question accuracy (Green ≥ 75%, Amber 50–74%, Red &lt; 50%) &amp; option distribution.</p>
+          </div>
+          <span id="teacherQuizStats" class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">0 Submissions</span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <canvas id="quizAccuracyChart" height="210"></canvas>
+          </div>
+          <div id="quizOptionBreakdown" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-slate-200">
+          <div class="text-xs font-bold text-slate-700 mb-2">Individual Student Scores (by Class No.):</div>
+          <div id="quizRosterChips" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Student Identity Modal -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-3xl flex items-center justify-center mb-3">⚡</div>
+        <h2 class="text-xl font-extrabold text-slate-900" data-en="Welcome to Physics Lab!" data-bi="Welcome to Physics Lab!｜歡迎進入物理互動實驗室">
+          Welcome to Physics Lab!
+        </h2>
+        <p class="text-xs text-slate-500 mt-1" data-en="Select your Class, Group, and Class No. to join live sync." data-bi="請選擇你的班別、組別及學號以連接即時同步。">
+          Select your Class, Group, and Class No. to join live sync.
+        </p>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" data-en="Class" data-bi="班別">Class</label>
+          <select id="loginClass" onchange="refreshLoginGroupOptions()" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-slate-50">
+            <option value="3A">3A</option>
+            <option value="3B">3B</option>
+            <option value="3C">3C</option>
+            <option value="3D">3D</option>
+            <option value="3E">3E</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            <span data-en="Group" data-bi="組別">Group</span>
+            <span id="loginGroupCountHint" class="text-blue-600 font-semibold ml-1">(9 Groups)</span>
+          </label>
+          <select id="loginGroup" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-slate-50"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" data-en="Class No. (1–40)" data-bi="學號 (1–40)">Class No. (1–40)</label>
+          <input id="loginClassNo" type="number" min="1" max="40" placeholder="e.g. 12" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-slate-50" />
+        </div>
+      </div>
+
+      <button onclick="confirmStudentLogin()" class="touch-btn w-full mt-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-lg">
+        <span data-en="Enter Inquiry Lab →" data-bi="進入互動探究實驗室 →">Enter Inquiry Lab →</span>
+      </button>
+
+      <div class="mt-4 text-center">
+        <button onclick="openTeacherAuth()" class="text-xs text-indigo-600 hover:underline font-semibold">
+          👩‍🏫 <span data-en="Teacher Dashboard Login" data-bi="教師後台登入">Teacher Dashboard Login</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Auth Modal -->
+  <div id="teacherAuthModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">👩‍🏫 Teacher Access</h3>
+      <p class="text-xs text-slate-500 mb-4">Enter teacher password to open the live command centre.</p>
+      <input id="teacherPwdInput" type="password" onkeydown="if(event.key==='Enter') verifyTeacherPwd()" placeholder="Password" class="touch-btn w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm mb-2" />
+      <div id="teacherPwdError" class="hidden text-xs text-rose-600 font-bold mb-2">Incorrect password. Please try again.</div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="closeModal('teacherAuthModal')" class="touch-btn flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Cancel</button>
+        <button onclick="verifyTeacherPwd()" class="touch-btn flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anonymous Comparison Modal -->
+  <div id="comparisonModal" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-amber-300 font-bold uppercase tracking-wider">Safe Discussion • Embracing Mistakes</div>
+          <h3 class="text-lg font-extrabold">📽️ Anonymous Round 1 Comparison (Rubbed Plastic Rod Only)</h3>
+        </div>
+        <button onclick="closeModal('comparisonModal')" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold">✕ Close</button>
+      </div>
+      <div id="comparisonModalBody" class="p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Firebase Diagnostics Modal -->
+  <div id="diagModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">🔧 Firebase Cloud Sync Diagnostics</h3>
+        <button onclick="closeModal('diagModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-sm font-bold">✕</button>
+      </div>
+      <div id="diagStatusBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap mb-4"></div>
+      <div class="mb-4">
+        <div class="text-xs font-bold text-slate-700 mb-1">Recommended Realtime Database Rules (if 401/403):</div>
+        <pre id="rulesJsonPre" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-xs overflow-x-auto">{
+  "rules": {
+    "lessons": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</pre>
+        <button onclick="copyRulesJson()" class="mt-2 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">📋 Copy Rules JSON</button>
+      </div>
+      <div class="border-t border-slate-200 pt-3">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Test Custom Database URL:</label>
+        <div class="flex gap-2">
+          <input id="customDbUrlInput" type="text" placeholder="https://sci-interactive-data-default-rtdb..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <button onclick="testCustomDbUrl()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Test &amp; Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl border border-slate-700"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const FIREBASE_BASE_CONFIG = {
+      apiKey: "AIzaSyClWy_3U3DGZ5jqmAO44q8m-vUYUUth1nE",
+      authDomain: "sci-interactive-data.firebaseapp.com",
+      projectId: "sci-interactive-data",
+      storageBucket: "sci-interactive-data.firebasestorage.app",
+      messagingSenderId: "480852477684",
+      appId: "1:480852477684:web:569f4d05a84c9df478c0a1",
+      measurementId: "G-CHDXC97KLX"
+    };
+
+    const CANDIDATE_DB_URLS = [
+      "https://sci-interactive-data-default-rtdb.asia-southeast1.firebasedatabase.app",
+      "https://sci-interactive-data-default-rtdb.firebaseio.com",
+      "https://sci-interactive-data-default-rtdb.europe-west1.firebasedatabase.app"
+    ];
+
+    const LESSON_ID = "f3_phys_electrostatics_esr_v1";
+    const TEACHER_PWD = "swcsciteacher";
+    const DEFAULT_GROUP_COUNT = 9;
+    const CLASSES = ["3A", "3B", "3C", "3D", "3E"];
+    const ANON_NAMES = [
+      "Team Alpha", "Team Beta", "Team Gamma", "Team Delta",
+      "Team Epsilon", "Team Zeta", "Team Eta", "Team Theta",
+      "Team Iota", "Team Kappa", "Team Lambda", "Team Mu"
+    ];
+
+    const LOCAL_FALLBACK_KEY = `sci_fallback_${LESSON_ID}`;
+    const IDENTITY_STORAGE_KEY = `sci_identity_${LESSON_ID}`;
+    const LANG_STORAGE_KEY = `sci_lang_${LESSON_ID}`;
+    const CUSTOM_DB_URL_KEY = "sci_custom_db_url";
+
+    let db = null;
+    let activeDbUrl = null;
+    let isCloudConnected = false;
+    let diagLog = [];
+
+    let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || "en"; // Default EN-only MOI
+    let isTeacherView = false;
+    let teacherActiveClass = "3A";
+    let studentStep = 1;
+
+    let student = { className: "3A", groupId: 1, classNo: "" };
+    let lessonData = {};
+
+    // Drafts for Prior Recall, Round 1, Round 2
+    let r1Draft = {
+      plasticCharge: "", // "Positive" | "Negative"
+      glassCharge: "",   // "Positive" | "Negative"
+      obs: "",           // "Attracts" | "Repels" | "No Effect"
+      conc: ""           // "Positively Charged" | "Negatively Charged" | "Not Identified"
+    };
+
+    const R1_SENTENCE_CHIPS = [
+      { id: "r1_obj", cat: "obj", en: "The polystyrene strip", bi: "The polystyrene strip｜發泡膠條" },
+      { id: "r1_obs_att", cat: "obs", en: "is attracted by the rubbed plastic rod", bi: "is attracted by the rubbed plastic rod｜被摩擦後的膠棒吸引" },
+      { id: "r1_obs_rep", cat: "obs", en: "is repelled by the rubbed plastic rod", bi: "is repelled by the rubbed plastic rod｜被摩擦後的膠棒排斥" },
+      { id: "r1_obs_none", cat: "obs", en: "does not move near the rubbed plastic rod", bi: "does not move near the rubbed plastic rod｜靠近膠棒時沒有移動" },
+      { id: "r1_c_pos", cat: "conc", en: "it is positively charged", bi: "it is positively charged｜它帶正電" },
+      { id: "r1_c_neg", cat: "conc", en: "it is negatively charged", bi: "it is negatively charged｜它帶負電" },
+      { id: "r1_c_dk", cat: "conc", en: "we don't know yet", bi: "we don't know yet｜我們暫時不知道" }
+    ];
+    let r1SentenceSlots = { 1: null, 2: null, 3: null };
+    let selectedR1ChipId = null;
+
+    let r2Draft = {
+      mode: "revise", // "confirm" | "revise"
+      obs: "",        // "Attracts" | "Repels" | "No Effect"
+      conc: "",       // "Positively Charged" | "Negatively Charged" | "Not Identified"
+      tags: []
+    };
+
+    const R2_SENTENCE_CHIPS = [
+      { id: "r2_obj", cat: "obj", en: "The polystyrene strip", bi: "The polystyrene strip｜發泡膠條" },
+      { id: "r2_obs_pl", cat: "obs", en: "is attracted by the rubbed plastic rod", bi: "is attracted by the rubbed plastic rod｜被摩擦後的膠棒吸引" },
+      { id: "r2_obs_gl", cat: "obs", en: "is attracted by the rubbed glass rod", bi: "is attracted by the rubbed glass rod｜被摩擦後的玻璃棒吸引" },
+      { id: "r2_obs_both", cat: "obs", en: "is attracted by BOTH oppositely charged rods", bi: "is attracted by BOTH oppositely charged rods｜同時被帶相反電荷的兩支棒吸引" },
+      { id: "r2_obs_rep", cat: "obs", en: "is repelled by the rubbed glass rod", bi: "is repelled by the rubbed glass rod｜被摩擦後的玻璃棒排斥" },
+      { id: "r2_c_pos", cat: "conc", en: "it is positively charged", bi: "it is positively charged｜它帶正電" },
+      { id: "r2_c_neg", cat: "conc", en: "it is negatively charged", bi: "it is negatively charged｜它帶負電" },
+      { id: "r2_c_neither", cat: "conc", en: "it is neither positively nor negatively charged", bi: "it is neither positively nor negatively charged｜它既不帶正電亦不帶負電" },
+      { id: "r2_c_dk", cat: "conc", en: "we don't know yet", bi: "we don't know yet｜我們暫時不知道" }
+    ];
+    let r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
+    let selectedR2ChipId = null;
+
+    const REFLECTION_TAGS = [
+      { id: "both_attract", en: "Both oppositely charged rods attracted the strip!", bi: "兩支帶相反電荷的棒竟然都吸引發泡膠條！" },
+      { id: "attract_not_proof", en: "Attraction alone does NOT prove opposite charges", bi: "單靠「相吸」並不能證明兩者帶相反電荷" },
+      { id: "peer_helped", en: "Peer discussion helped us rethink our prediction", bi: "跨組討論幫助我們反思原本的假設" },
+      { id: "retested", en: "Re-tested carefully to verify our observation", bi: "重新小心測試以核實實驗現象" }
+    ];
+
+    const PEER_QUICK_TAGS = [
+      { en: "Clear Logic", bi: "推論清晰", icon: "✨" },
+      { en: "Brave Revision", bi: "勇於修正", icon: "🌱" },
+      { en: "Helpful Evidence", bi: "證據充分", icon: "🔬" },
+      { en: "Does attraction prove charge?", bi: "相吸就一定帶電？", icon: "🤔" }
+    ];
+
+    // Quiz (Step 4 — Introduces Neutral!)
+    const QUIZ_QUESTIONS = [
+      {
+        id: "q1",
+        en: "1. A positively charged glass rod attracts a suspended unknown ball X. What can you conclude about Ball X?",
+        bi: "1. 帶正電的玻璃棒吸引懸掛著的未知小球 X。關於小球 X，你可以得出甚麼結論？",
+        options: [
+          { key: "A", en: "Ball X must be negatively charged.", bi: "小球 X 必定帶負電。" },
+          { key: "B", en: "Ball X must be neutral.", bi: "小球 X 必定是中性。" },
+          { key: "C", en: "Ball X could be negatively charged OR neutral.", bi: "小球 X 可能帶負電，亦可能是中性。" },
+          { key: "D", en: "Ball X must be positively charged.", bi: "小球 X 必定帶正電。" }
+        ],
+        answer: "C",
+        expEn: "A positively charged rod attracts BOTH negatively charged objects (unlike charges) and neutral objects (by induction).",
+        expBi: "帶正電的棒既會吸引帶負電的物體（異性相吸），亦會吸引中性物體（靜電感應）。"
+      },
+      {
+        id: "q2",
+        en: "2. Why is REPULSION the only sure test to prove that an unknown object is electrically charged?",
+        bi: "2. 為甚麼「相斥」是唯一能確定未知物體帶有電荷的可靠測試？",
+        options: [
+          { key: "A", en: "Repulsion is always stronger than attraction.", bi: "排斥力總是比吸引力大。" },
+          { key: "B", en: "Attraction happens with both unlike charges and neutral objects, whereas repulsion ONLY happens between like charges.", bi: "相吸可發生在異性電荷或中性物體之間，但相斥只會發生在同性電荷之間。" },
+          { key: "C", en: "Neutral objects repel all charged rods.", bi: "中性物體會排斥所有帶電棒。" },
+          { key: "D", en: "Only glass rods can cause repulsion.", bi: "只有玻璃棒才能產生排斥。" }
+        ],
+        answer: "B",
+        expEn: "Neutral objects are never repelled by a charged rod—so observing repulsion guarantees the object carries the same type of charge.",
+        expBi: "中性物體不會被帶電棒排斥；因此只要出現相斥，就必定代表兩者帶有同種電荷。"
+      },
+      {
+        id: "q3",
+        en: "3. An unknown polystyrene strip is attracted by a rubbed plastic rod (−) AND is also attracted by a rubbed glass rod (+). What is the charge state of the strip?",
+        bi: "3. 一條未知發泡膠條既被摩擦後的膠棒 (−) 吸引，又被摩擦後的玻璃棒 (+) 吸引。這條發泡膠條的帶電狀態是甚麼？",
+        options: [
+          { key: "A", en: "Positively charged", bi: "帶正電" },
+          { key: "B", en: "Negatively charged", bi: "帶負電" },
+          { key: "C", en: "Neutral (uncharged)", bi: "中性（不帶淨電荷）" },
+          { key: "D", en: "Both positively and negatively charged at the same time", bi: "同時帶有多餘正電和負電" }
+        ],
+        answer: "C",
+        expEn: "If the strip were + or −, one of the two rods would repel it. Being attracted by BOTH oppositely charged rods proves it is neutral!",
+        expBi: "如果發泡膠條帶正電或負電，其中一支棒必定會排斥它；被兩支相反電荷的棒同時吸引，證明它是中性的！"
+      },
+      {
+        id: "q4",
+        en: "4. Object A is positively charged. Object A repels Object B, and Object B attracts Object C. What is the possible charge state of Object C?",
+        bi: "4. 物體 A 帶正電。A 排斥 B，而 B 吸引 C。物體 C 可能的帶電狀態是甚麼？",
+        options: [
+          { key: "A", en: "Negatively charged only", bi: "只可能帶負電" },
+          { key: "B", en: "Positively charged only", bi: "只可能帶正電" },
+          { key: "C", en: "Negatively charged OR neutral", bi: "可能帶負電，亦可能是中性" },
+          { key: "D", en: "Positively charged OR neutral", bi: "可能帶正電，亦可能是中性" }
+        ],
+        answer: "C",
+        expEn: "Since A (+) repels B, B must be (+). Since B (+) attracts C, C can be either (−) or neutral!",
+        expBi: "A (+) 排斥 B，故 B 必為 (+)；而 B (+) 吸引 C，所以 C 可能是 (−) 或中性！"
+      },
+      {
+        id: "q5",
+        en: "5. A student says: 'The polystyrene strip moved towards the charged rods simply because polystyrene is very light.' Why is this explanation incomplete?",
+        bi: "5. 有同學說：「發泡膠條會移向帶電棒，純粹因為發泡膠很輕。」為甚麼這個解釋並不完整？",
+        options: [
+          { key: "A", en: "Lightness makes motion easier to see, but an electrostatic attraction force between the charged rod and the neutral strip is still required.", bi: "質量輕只令移動較易觀察，但仍必須有帶電棒與中性發泡膠條之間的靜電吸引力才能拉動它。" },
+          { key: "B", en: "Polystyrene is actually heavier than glass.", bi: "發泡膠其實比玻璃重。" },
+          { key: "C", en: "Light objects always repel charged rods.", bi: "輕的物體總是會排斥帶電棒。" },
+          { key: "D", en: "Gravity pushes the strip sideways towards the rod.", bi: "重力將發泡膠條橫向推向帶電棒。" }
+        ],
+        answer: "A",
+        expEn: "Being light reduces inertia so it moves easily, but the pulling force itself comes from electrostatic attraction on the neutral strip!",
+        expBi: "較輕的質量只會減小慣性令移動更明顯，但真正的拉力來自帶電棒對中性發泡膠條產生的靜電感應吸引！"
+      }
+    ];
+    let quizDraft = {};
+    let quizChartInstance = null;
+
+    // Simulation state
+    let simRodType = "neg"; // "neg" | "pos"
+
+    // Flowchart state (Step 5)
+    const FLOW_CHIPS = [
+      { id: "neg_sure", en: "Negatively Charged (Sure Test!)", bi: "Negatively Charged｜必定帶負電", icon: "➖" },
+      { id: "not_id_pos_neu", en: "Not Identified (+ or Neutral)", bi: "Not Identified｜未判斷（正電或中性）", icon: "❓" },
+      { id: "pos_sure", en: "Positively Charged", bi: "Positively Charged｜帶正電", icon: "➕" },
+      { id: "neutral_sure", en: "Neutral Object (Uncharged)", bi: "Neutral Object｜中性物體（不帶電）", icon: "⚪" },
+      // 2 Distractors
+      { id: "dist_pos_only", en: "Must be Positively Charged", bi: "Must be Positively Charged｜必定帶正電", icon: "⚠️" },
+      { id: "dist_neg_again", en: "Must be Neutral (Stop here)", bi: "Must be Neutral｜必定是中性（無須再測）", icon: "🔁" }
+    ];
+    const FLOW_ANSWER_KEY = { 1: "neg_sure", 2: "not_id_pos_neu", 3: "pos_sure", 4: "neutral_sure" };
+    let flowSlots = { 1: null, 2: null, 3: null, 4: null };
+    let selectedFlowChipId = null;
+
+    // ==================== UTILITIES ====================
+    function escHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Strict EN-only OR Bilingual (EN + Traditional Chinese), NEVER Chinese-only
+    function t(en, bi) {
+      if (currentLang !== "bi" || !bi) return en;
+      if (/[A-Za-z]{3,}/.test(bi)) return bi;
+      return en.length <= 28 ? `${en} (${bi})` : `${en} ｜ ${bi}`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function getClassControl(cls) {
+      const c = (lessonData[cls] && lessonData[cls].control) ? lessonData[cls].control : {};
+      return {
+        groupCount: Number(c.groupCount) || DEFAULT_GROUP_COUNT,
+        paused: Boolean(c.paused),
+        step1Unlocked: c.step1Unlocked !== false,
+        step2Unlocked: Boolean(c.step2Unlocked),
+        step3Unlocked: Boolean(c.step3Unlocked),
+        step4Unlocked: Boolean(c.step4Unlocked),
+        step5Unlocked: Boolean(c.step5Unlocked),
+        anonymousMode: Boolean(c.anonymousMode),
+        focusPrompt: c.focusPrompt || ""
+      };
+    }
+
+    function getGroupDisplayName(groupId, anonymousMode) {
+      const idx = Number(groupId) - 1;
+      if (anonymousMode) return ANON_NAMES[idx] || `Team ${groupId}`;
+      return currentLang === "bi" ? `Group ${groupId} (第 ${groupId} 組)` : `Group ${groupId}`;
+    }
+
+    function obsBadgeHtml(obs) {
+      if (obs === "Attracts") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-xs">🧲 ${t("Attracts", "相吸")}</span>`;
+      if (obs === "Repels") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-xs">↔️ ${t("Repels", "相斥")}</span>`;
+      if (obs === "No Effect") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-xs">⏹️ ${t("No Effect", "無反應")}</span>`;
+      return `<span class="text-slate-400 text-xs">—</span>`;
+    }
+
+    function concBadgeHtml(conc) {
+      if (conc === "Positively Charged") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-xs">➕ ${t("Positively Charged", "帶正電")}</span>`;
+      if (conc === "Negatively Charged") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-xs">➖ ${t("Negatively Charged", "帶負電")}</span>`;
+      if (conc === "Not Identified") return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-xs">❓ ${t("Not Identified", "未判斷")}</span>`;
+      return `<span class="text-slate-400 text-xs">—</span>`;
+    }
+
+    function formatReasoningLinesHtml(text) {
+      if (!text) return "";
+      const lines = String(text).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length <= 1) return escHtml(text);
+      return `<ul class="space-y-1 list-none m-0 p-0">${lines.map(l => `<li class="flex items-start gap-1.5"><span class="text-indigo-500 font-bold leading-snug">•</span><span class="leading-snug">${escHtml(l)}</span></li>`).join("")}</ul>`;
+    }
+
+    // ==================== LANGUAGE SWITCHING ====================
+    function applyLanguage() {
+      document.querySelectorAll("[data-en]").forEach(el => {
+        const en = el.getAttribute("data-en") || "";
+        const bi = el.getAttribute("data-bi") || "";
+        if (currentLang !== "bi" || !bi) {
+          el.innerHTML = en;
+        } else {
+          const biPlain = bi.replace(/<[^>]+>/g, "");
+          if (/[A-Za-z]{3,}/.test(biPlain)) {
+            el.innerHTML = bi;
+          } else if (en.replace(/<[^>]+>/g, "").length <= 34) {
+            el.innerHTML = `${en} <span class="opacity-85">(${bi})</span>`;
+          } else {
+            el.innerHTML = `${en}<br><span class="text-[0.92em] opacity-85 font-normal">${bi}</span>`;
+          }
+        }
+      });
+      document.getElementById("langToggleLabel").textContent = currentLang === "bi" ? "EN/中 → EN" : "EN → EN/中";
+      renderPriorRecall();
+      renderRound1Card();
+      renderR1SentenceBuilder();
+      renderPeerWall();
+      renderRound2Card();
+      renderR2SentenceBuilder();
+      renderReflectionTags();
+      renderVisibleGrowthCard();
+      renderQuiz();
+      drawInductionSim();
+      renderFlowchartBank();
+      renderFlowchartSlots();
+      updateStudentIdentityBadge();
+      setSyncStatus(isCloudConnected ? "cloud" : "local");
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === "en" ? "bi" : "en";
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      applyLanguage();
+      showToast(currentLang === "bi" ? "Switched to Bilingual Mode (中英對照)" : "Switched to English-Only Mode (MOI)");
+    }
+
+    // ==================== FIREBASE MULTI-REGION PROBE & SYNC ====================
+    async function initFirebaseWithProbe() {
+      diagLog = [];
+      const customUrl = localStorage.getItem(CUSTOM_DB_URL_KEY);
+      const urlsToTry = customUrl ? [customUrl, ...CANDIDATE_DB_URLS.filter(u => u !== customUrl)] : [...CANDIDATE_DB_URLS];
+
+      for (const url of urlsToTry) {
+        const cleanUrl = url.replace(/\/+$/, "");
+        try {
+          const resp = await fetch(`${cleanUrl}/lessons.json?shallow=true`, { method: "GET" });
+          diagLog.push(`[PROBE] ${cleanUrl} -> HTTP ${resp.status}`);
+          if (resp.ok) { activeDbUrl = cleanUrl; break; }
+        } catch (err) {
+          diagLog.push(`[PROBE] ${cleanUrl} -> Network error (${err.message})`);
+        }
+      }
+
+      if (activeDbUrl) {
+        try {
+          const config = { ...FIREBASE_BASE_CONFIG, databaseURL: activeDbUrl };
+          const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
+          db = app.database();
+          db.ref(`lessons/${LESSON_ID}`).on("value", snap => {
+            lessonData = snap.val() || {};
+            if (!isCloudConnected) {
+              isCloudConnected = true;
+              setSyncStatus("cloud");
+            }
+            onLessonDataUpdated();
+          }, err => {
+            diagLog.push(`[LISTENER ERROR] ${err.message}`);
+            activateLocalFallback("Firebase listener blocked: " + err.message);
+          });
+          return;
+        } catch (e) {
+          diagLog.push(`[SDK INIT ERROR] ${e.message}`);
+        }
+      }
+      activateLocalFallback("No reachable Firebase DB returned 200 OK.");
+    }
+
+    function setSyncStatus(mode) {
+      const pill = document.getElementById("syncStatusPill");
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncStatusText");
+      const banner = document.getElementById("firebaseDiagBanner");
+
+      if (mode === "cloud") {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-medium";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        txt.textContent = currentLang === "bi" ? "Cloud Sync Active｜雲端同步" : "Cloud Sync Active";
+        banner.classList.add("hidden");
+      } else {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-medium";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        txt.textContent = currentLang === "bi" ? "Local Sync｜本機同步" : "Local Cross-Tab Sync";
+        banner.classList.remove("hidden");
+      }
+    }
+
+    function activateLocalFallback(reason) {
+      isCloudConnected = false;
+      diagLog.push(`[FALLBACK] ${reason}`);
+      setSyncStatus("local");
+      document.getElementById("firebaseDiagBannerText").textContent =
+        `Cloud sync unavailable (${reason}). Running live cross-tab local sync.`;
+      loadLocalFallback();
+      window.addEventListener("storage", e => {
+        if (e.key === LOCAL_FALLBACK_KEY) loadLocalFallback();
+      });
+    }
+
+    function loadLocalFallback() {
+      try { lessonData = JSON.parse(localStorage.getItem(LOCAL_FALLBACK_KEY) || "{}"); }
+      catch { lessonData = {}; }
+      onLessonDataUpdated();
+    }
+
+    async function writePath(relPath, value) {
+      if (isCloudConnected && db) {
+        await db.ref(`lessons/${LESSON_ID}/${relPath}`).set(value);
+      } else {
+        const parts = relPath.split("/").filter(Boolean);
+        let ref = lessonData;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!ref[parts[i]] || typeof ref[parts[i]] !== "object") ref[parts[i]] = {};
+          ref = ref[parts[i]];
+        }
+        if (value === null) delete ref[parts[parts.length - 1]];
+        else ref[parts[parts.length - 1]] = value;
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(lessonData));
+        onLessonDataUpdated();
+      }
+    }
+
+    function openDiagModal() {
+      document.getElementById("diagStatusBox").textContent = [
+        `Lesson ID: ${LESSON_ID}`,
+        `Status: ${isCloudConnected ? "CONNECTED (" + activeDbUrl + ")" : "LOCAL FALLBACK"}`,
+        `--- Probe Log ---`,
+        ...diagLog
+      ].join("\n");
+      document.getElementById("customDbUrlInput").value = localStorage.getItem(CUSTOM_DB_URL_KEY) || activeDbUrl || CANDIDATE_DB_URLS[0];
+      document.getElementById("diagModal").classList.remove("hidden");
+    }
+
+    function copyRulesJson() {
+      navigator.clipboard.writeText(document.getElementById("rulesJsonPre").textContent).then(() => showToast("Rules JSON copied!"));
+    }
+
+    async function testCustomDbUrl() {
+      const url = document.getElementById("customDbUrlInput").value.trim().replace(/\/+$/, "");
+      if (!url) return;
+      try {
+        const r = await fetch(`${url}/lessons.json?shallow=true`);
+        if (r.ok) {
+          localStorage.setItem(CUSTOM_DB_URL_KEY, url);
+          showToast("Connected! Reloading...");
+          setTimeout(() => location.reload(), 800);
+        } else {
+          showToast(`HTTP ${r.status} — Check rules or URL.`);
+        }
+      } catch {
+        showToast("Network error testing URL.");
+      }
+    }
+
+    // ==================== DATA UPDATE & LOGIN ====================
+    function getMyGroupData() {
+      return lessonData[student.className]?.groups?.[student.groupId] || null;
+    }
+
+    function onLessonDataUpdated() {
+      refreshLoginGroupOptions();
+      syncStudentControls();
+      loadExistingGroupIntoDraftsIfEmpty();
+      renderPeerWall();
+      renderVisibleGrowthCard();
+      if (isTeacherView) renderTeacherPanel();
+    }
+
+    function loadExistingGroupIntoDraftsIfEmpty() {
+      const gd = getMyGroupData();
+      if (!gd) return;
+      if (gd.round1 && !window._r1Touched) {
+        r1Draft = {
+          plasticCharge: gd.priorRecall?.plasticCharge || "",
+          glassCharge: gd.priorRecall?.glassCharge || "",
+          obs: gd.round1.obs || "",
+          conc: gd.round1.conc || ""
+        };
+        if (gd.r1SentenceSlots) r1SentenceSlots = { 1: null, 2: null, 3: null, ...gd.r1SentenceSlots };
+        renderPriorRecall();
+        renderRound1Card();
+        renderR1SentenceBuilder();
+      }
+      if (gd.round1) document.getElementById("r1SavedBadge").classList.remove("hidden");
+
+      if (gd.round2 && !window._r2Touched) {
+        r2Draft = {
+          mode: gd.growthMode || "revise",
+          obs: gd.round2.obs || "",
+          conc: gd.round2.conc || "",
+          tags: Array.isArray(gd.reflectionTags) ? [...gd.reflectionTags] : []
+        };
+        if (gd.r2SentenceSlots) r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, ...gd.r2SentenceSlots };
+        setGrowthMode(r2Draft.mode, true);
+        renderRound2Card();
+        renderR2SentenceBuilder();
+        renderReflectionTags();
+      }
+      if (gd.round2) document.getElementById("r2SavedBadge").classList.remove("hidden");
+    }
+
+    function refreshLoginGroupOptions() {
+      const cls = document.getElementById("loginClass").value;
+      const count = getClassControl(cls).groupCount;
+      document.getElementById("loginGroupCountHint").textContent =
+        currentLang === "bi" ? `(${count} Groups｜共 ${count} 組)` : `(${count} Groups)`;
+      const sel = document.getElementById("loginGroup");
+      const prev = Number(sel.value) || student.groupId || 1;
+      sel.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = currentLang === "bi" ? `Group ${i} (第 ${i} 組)` : `Group ${i}`;
+        sel.appendChild(opt);
+      }
+      sel.value = prev <= count ? prev : 1;
+    }
+
+    function openLoginModal() {
+      document.getElementById("loginClass").value = student.className;
+      refreshLoginGroupOptions();
+      document.getElementById("loginGroup").value = student.groupId;
+      document.getElementById("loginClassNo").value = student.classNo;
+      document.getElementById("loginModal").classList.remove("hidden");
+    }
+
+    function confirmStudentLogin() {
+      const cls = document.getElementById("loginClass").value;
+      const grp = Number(document.getElementById("loginGroup").value);
+      const no = document.getElementById("loginClassNo").value.trim();
+      if (!no || Number(no) < 1 || Number(no) > 40) {
+        showToast(t("Please enter a valid Class No. (1–40).", "請輸入有效學號 (1–40)。"));
+        return;
+      }
+      student = { className: cls, groupId: grp, classNo: String(Number(no)) };
+      localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify(student));
+      window._r1Touched = false;
+      window._r2Touched = false;
+      r1Draft = { plasticCharge: "", glassCharge: "", obs: "", conc: "" };
+      r1SentenceSlots = { 1: null, 2: null, 3: null };
+      r2Draft = { mode: "revise", obs: "", conc: "", tags: [] };
+      r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
+      document.getElementById("r1SavedBadge").classList.add("hidden");
+      document.getElementById("r2SavedBadge").classList.add("hidden");
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("switchIdentityBtn").classList.remove("hidden");
+      updateStudentIdentityBadge();
+      onLessonDataUpdated();
+      renderPriorRecall();
+      renderRound1Card();
+      renderR1SentenceBuilder();
+      renderRound2Card();
+      renderR2SentenceBuilder();
+      renderQuiz();
+    }
+
+    function updateStudentIdentityBadge() {
+      const badge = document.getElementById("studentIdentityBadge");
+      if (!student.classNo) return;
+      badge.classList.remove("hidden");
+      badge.textContent = `${student.className} • G${student.groupId} • #${student.classNo}`;
+      const hint = document.getElementById("quizIdentityHint");
+      if (hint) {
+        hint.textContent = t(
+          `Submitting individually as ${student.className} #${student.classNo} (Group ${student.groupId})`,
+          `以個人身分提交：${student.className} 學號 #${student.classNo}（第 ${student.groupId} 組）`
+        );
+      }
+    }
+
+    function syncStudentControls() {
+      const ctrl = getClassControl(student.className);
+      const pauseEl = document.getElementById("pauseOverlay");
+      pauseEl.classList.toggle("hidden", isTeacherView || !ctrl.paused);
+
+      const fBar = document.getElementById("focusPromptBar");
+      if (ctrl.focusPrompt) {
+        fBar.classList.remove("hidden");
+        document.getElementById("focusPromptText").textContent = ctrl.focusPrompt;
+      } else {
+        fBar.classList.add("hidden");
+      }
+
+      const unlocks = [null, ctrl.step1Unlocked, ctrl.step2Unlocked, ctrl.step3Unlocked, ctrl.step4Unlocked, ctrl.step5Unlocked];
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`tabBtn${i}`);
+        const icon = document.getElementById(`lockIcon${i}`);
+        btn.classList.toggle("locked", !unlocks[i]);
+        icon.classList.toggle("hidden", unlocks[i]);
+      }
+
+      if (!unlocks[studentStep]) {
+        const firstOpen = unlocks.findIndex((u, idx) => idx >= 1 && u);
+        if (firstOpen > 0) switchStudentStep(firstOpen, true);
+      }
+    }
+
+    function switchStudentStep(step, force = false) {
+      const ctrl = getClassControl(student.className);
+      const unlocks = [null, ctrl.step1Unlocked, ctrl.step2Unlocked, ctrl.step3Unlocked, ctrl.step4Unlocked, ctrl.step5Unlocked];
+      if (!force && !unlocks[step]) {
+        showToast(t("🔒 Waiting for teacher to unlock this step!", "🔒 請等待老師解鎖此階段！"));
+        return;
+      }
+      studentStep = step;
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`stepView${i}`).classList.toggle("hidden", i !== step);
+        document.getElementById(`tabBtn${i}`).classList.toggle("active", i === step);
+      }
+      if (step === 2) renderPeerWall();
+      if (step === 3) { renderRound2Card(); renderR2SentenceBuilder(); renderVisibleGrowthCard(); }
+      if (step === 4) renderQuiz();
+      if (step === 5) { drawInductionSim(); renderFlowchartBank(); renderFlowchartSlots(); }
+    }
+
+    // ==================== STEP 1: PRIOR RECALL + ROUND 1 PLASTIC ROD ====================
+    function renderPriorRecall() {
+      const grid = document.getElementById("priorRecallGrid");
+      if (!grid) return;
+      const rods = [
+        { key: "plasticCharge", labelEn: "Rubbed Plastic Rod", labelBi: "摩擦後的膠棒", icon: "🥢" },
+        { key: "glassCharge", labelEn: "Rubbed Glass Rod", labelBi: "摩擦後的玻璃棒", icon: "🧪" }
+      ];
+      grid.innerHTML = rods.map(r => `
+        <div class="bg-white rounded-xl p-3 border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs sm:text-sm font-extrabold text-slate-800">${r.icon} ${t(r.labelEn, r.labelBi)}</span>
+          <div class="flex gap-1.5">
+            <button onclick="setPriorCharge('${r.key}','Positive')" class="touch-btn px-3 py-1.5 rounded-lg border-2 text-xs font-bold ${r1Draft[r.key] === 'Positive' ? 'border-rose-600 bg-rose-600 text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700'}">
+              ➕ ${t("Positive (+)", "正電 (+)")}
+            </button>
+            <button onclick="setPriorCharge('${r.key}','Negative')" class="touch-btn px-3 py-1.5 rounded-lg border-2 text-xs font-bold ${r1Draft[r.key] === 'Negative' ? 'border-blue-600 bg-blue-600 text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700'}">
+              ➖ ${t("Negative (−)", "負電 (−)")}
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setPriorCharge(key, val) {
+      window._r1Touched = true;
+      r1Draft[key] = val;
+      renderPriorRecall();
+    }
+
+    function renderRound1Card() {
+      const card = document.getElementById("round1ExperimentCard");
+      if (!card) return;
+      card.innerHTML = `
+        <div class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">
+          ${t("Part B — Round 1 Experiment: Unknown Polystyrene Strip + Rubbed Plastic Rod", "乙部 — 首輪實驗：未知發泡膠條 + 摩擦後的膠棒")}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">${t("1. What happens when the rubbed plastic rod approaches the strip?", "1. 摩擦後的膠棒靠近發泡膠條時有甚麼現象？")}</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { val: "Attracts", icon: "🧲", en: "Attracts", bi: "相吸", cls: "border-amber-500 bg-amber-500 text-white" },
+                { val: "Repels", icon: "↔️", en: "Repels", bi: "相斥", cls: "border-blue-600 bg-blue-600 text-white" },
+                { val: "No Effect", icon: "⏹️", en: "No Effect", bi: "無反應", cls: "border-slate-600 bg-slate-600 text-white" }
+              ].map(o => `
+                <button onclick="setR1Field('obs','${o.val}')" class="touch-btn px-2 py-2.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${r1Draft.obs === o.val ? o.cls + ' shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}">
+                  <span class="text-base">${o.icon}</span>
+                  <span>${t(o.en, o.bi)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">${t("2. Round 1 Conclusion (v1) about the Polystyrene Strip:", "2. 首輪初步結論 (v1)：發泡膠條的帶電狀態")}</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { val: "Positively Charged", icon: "➕", en: "Positively Charged", bi: "帶正電", cls: "border-rose-500 bg-rose-50 text-rose-800" },
+                { val: "Negatively Charged", icon: "➖", en: "Negatively Charged", bi: "帶負電", cls: "border-blue-500 bg-blue-50 text-blue-800" },
+                { val: "Not Identified", icon: "❓", en: "Not Identified", bi: "未判斷", cls: "border-amber-500 bg-amber-50 text-amber-900" }
+              ].map(c => `
+                <button onclick="setR1Field('conc','${c.val}')" class="touch-btn px-1.5 py-2.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${r1Draft.conc === c.val ? c.cls + ' ring-2 ring-offset-1 ring-slate-400' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+                  <span class="text-base">${c.icon}</span>
+                  <span class="text-center leading-tight">${t(c.en, c.bi)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setR1Field(field, val) {
+      window._r1Touched = true;
+      r1Draft[field] = val;
+      renderRound1Card();
+    }
+
+    // ==================== ROUND 1 DRAG & DROP SENTENCE BUILDER ====================
+    function getChipEn(list, id) {
+      const f = list.find(c => c.id === id);
+      return f ? f.en : "";
+    }
+
+    function buildR1SentenceText() {
+      if (!r1SentenceSlots[1] && !r1SentenceSlots[2] && !r1SentenceSlots[3]) return "";
+      const p1 = getChipEn(R1_SENTENCE_CHIPS, r1SentenceSlots[1]) || "___";
+      const p2 = getChipEn(R1_SENTENCE_CHIPS, r1SentenceSlots[2]) || "___";
+      const p3 = getChipEn(R1_SENTENCE_CHIPS, r1SentenceSlots[3]) || "___";
+      return `${p1} ${p2}, so ${p3}.`;
+    }
+
+    function renderR1SentenceBuilder() {
+      const bank = document.getElementById("r1SentenceBank");
+      if (!bank) return;
+      const groups = [
+        { cat: "obj", labelEn: "1. Object", labelBi: "1. 物體", chipCls: "border-purple-300 bg-purple-50 text-purple-900 hover:border-purple-500" },
+        { cat: "obs", labelEn: "2. Observation", labelBi: "2. 實驗現象", chipCls: "border-blue-300 bg-blue-50 text-blue-900 hover:border-blue-500" },
+        { cat: "conc", labelEn: "3. Conclusion", labelBi: "3. 推論結論", chipCls: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500" }
+      ];
+      bank.innerHTML = groups.map(grp => `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-extrabold text-slate-500 uppercase mr-1 min-w-[100px]">${t(grp.labelEn, grp.labelBi)}:</span>
+          ${R1_SENTENCE_CHIPS.filter(c => c.cat === grp.cat).map(c => `
+            <div draggable="true" ondragstart="handleR1DragStart(event,'${c.id}')" onclick="selectR1Chip('${c.id}')" class="flow-chip touch-btn px-3 py-1.5 rounded-xl border-2 text-xs font-bold flex items-center ${grp.chipCls} ${selectedR1ChipId === c.id ? 'selected-chip' : ''}">
+              ${escHtml(t(c.en, c.bi))}
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+
+      const styles = [
+        { ph: t("+ Object", "+ 物體"), border: "border-purple-300 bg-purple-50/40 text-purple-500", filled: "border-purple-500 bg-purple-100 text-purple-950" },
+        { ph: t("+ Observation", "+ 實驗現象"), border: "border-blue-300 bg-blue-50/40 text-blue-500", filled: "border-blue-500 bg-blue-100 text-blue-950" },
+        { ph: t("+ Conclusion", "+ 推論結論"), border: "border-emerald-300 bg-emerald-50/40 text-emerald-600", filled: "border-emerald-500 bg-emerald-100 text-emerald-950" }
+      ];
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById(`r1Slot${i}`);
+        const m = styles[i - 1];
+        const cid = r1SentenceSlots[i];
+        if (cid) {
+          const chip = R1_SENTENCE_CHIPS.find(c => c.id === cid);
+          el.className = `flow-slot px-3 py-2 border-2 border-solid rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer ${m.filled}`;
+          el.textContent = chip ? t(chip.en, chip.bi) : "";
+        } else {
+          el.className = `flow-slot min-w-[155px] px-3 py-2 border-2 border-dashed rounded-xl flex items-center justify-center text-xs font-bold cursor-pointer ${m.border}`;
+          el.textContent = m.ph;
+        }
+      }
+      const prev = document.getElementById("r1SentencePreview");
+      if (prev) prev.textContent = buildR1SentenceText() || t("(Drag or tap blocks above to build your sentence...)", "（請拖放或點選上方積木以組裝結論句子...）");
+    }
+
+    function handleR1DragStart(e, id) { e.dataTransfer.setData("text/plain", id); selectedR1ChipId = id; }
+    function handleR1DragOver(e) { e.preventDefault(); e.currentTarget.classList.add("drag-over"); }
+    function handleR1DragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+    function handleR1Drop(e, slot) {
+      e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+      const id = e.dataTransfer.getData("text/plain") || selectedR1ChipId;
+      if (id) { window._r1Touched = true; r1SentenceSlots[slot] = id; selectedR1ChipId = null; renderR1SentenceBuilder(); }
+    }
+    function selectR1Chip(id) { selectedR1ChipId = selectedR1ChipId === id ? null : id; renderR1SentenceBuilder(); }
+    function handleR1SlotTap(slot) {
+      if (selectedR1ChipId) { window._r1Touched = true; r1SentenceSlots[slot] = selectedR1ChipId; selectedR1ChipId = null; renderR1SentenceBuilder(); }
+      else if (r1SentenceSlots[slot]) { window._r1Touched = true; r1SentenceSlots[slot] = null; renderR1SentenceBuilder(); }
+    }
+    function resetR1SentenceBuilder() { window._r1Touched = true; r1SentenceSlots = { 1: null, 2: null, 3: null }; selectedR1ChipId = null; renderR1SentenceBuilder(); }
+
+    async function submitRound1() {
+      if (!r1Draft.plasticCharge || !r1Draft.glassCharge) {
+        showToast(t("Please record the charges of the rubbed plastic and glass rods in Part A.", "請先在甲部記錄摩擦後膠棒及玻璃棒所帶電荷。"));
+        return;
+      }
+      if (!r1Draft.obs || !r1Draft.conc) {
+        showToast(t("Please select your Round 1 observation and conclusion.", "請先選擇首輪實驗現象及結論。"));
+        return;
+      }
+      const existing = getMyGroupData() || {};
+      const members = Array.isArray(existing.members) ? [...existing.members] : [];
+      if (student.classNo && !members.includes(student.classNo)) members.push(student.classNo);
+
+      const payload = {
+        ...existing,
+        groupId: student.groupId,
+        members,
+        priorRecall: { plasticCharge: r1Draft.plasticCharge, glassCharge: r1Draft.glassCharge },
+        round1: { obs: r1Draft.obs, conc: r1Draft.conc },
+        r1SentenceSlots: { ...r1SentenceSlots },
+        round1Reasoning: buildR1SentenceText(),
+        r1Timestamp: Date.now()
+      };
+      const btn = document.getElementById("submitR1Btn");
+      btn.disabled = true;
+      try {
+        await writePath(`${student.className}/groups/${student.groupId}`, payload);
+        document.getElementById("r1SavedBadge").classList.remove("hidden");
+        showToast(t("✅ Round 1 (v1) saved to cloud!", "✅ 已成功儲存首輪結果 (v1)！"));
+      } catch (err) {
+        showToast("Save error: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== STEP 2: PEER REVIEW WALL ====================
+    function renderPeerWall() {
+      const grid = document.getElementById("peerWallGrid");
+      if (!grid) return;
+      const ctrl = getClassControl(student.className);
+      const groupsMap = lessonData[student.className]?.groups || {};
+      const reviewsMap = lessonData[student.className]?.peerReviews || {};
+      let submitted = 0;
+      const cards = [];
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        const rev = reviewsMap[g] || { likes: 0, comments: [], matchVotes: {} };
+        const likes = Number(rev.likes) || 0;
+        const comments = Array.isArray(rev.comments) ? rev.comments : Object.values(rev.comments || {});
+        const matchVotes = rev.matchVotes || {};
+        const myVote = matchVotes[`g${student.groupId}`] || "";
+        const matchCount = Object.values(matchVotes).filter(v => v === "match").length;
+        const mismatchCount = Object.values(matchVotes).filter(v => v === "mismatch").length;
+        if (gd?.round1) submitted++;
+
+        const isMe = g === student.groupId;
+        const title = getGroupDisplayName(g, ctrl.anonymousMode);
+
+        if (!gd || !gd.round1) {
+          cards.push(`
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 flex flex-col items-center justify-center text-center min-h-[190px]">
+              <div class="font-bold text-slate-500 text-sm mb-1">${escHtml(title)} ${isMe ? `<span class="text-blue-600">(${t("You", "你們")})</span>` : ""}</div>
+              <div class="text-xs text-slate-400">${t("Testing in progress...", "實驗記錄中...")}</div>
+            </div>
+          `);
+          continue;
+        }
+
+        const pSym = gd.priorRecall?.plasticCharge === "Positive" ? "➕" : gd.priorRecall?.plasticCharge === "Negative" ? "➖" : "?";
+        const gSym = gd.priorRecall?.glassCharge === "Positive" ? "➕" : gd.priorRecall?.glassCharge === "Negative" ? "➖" : "?";
+
+        cards.push(`
+          <div class="rounded-2xl border ${isMe ? 'border-blue-400 ring-2 ring-blue-100' : 'border-slate-200'} bg-white p-4 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="font-extrabold text-sm text-slate-900">
+                  ${escHtml(title)} ${isMe ? `<span class="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">${t("My Group", "本組")}</span>` : ""}
+                </span>
+                <button onclick="likePeerGroup(${g})" class="touch-btn px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1">
+                  ❤️ <span>${likes}</span>
+                </button>
+              </div>
+
+              <div class="text-[11px] font-semibold text-slate-500 mb-2">
+                ${t("Rods:", "棒電荷：")} Plastic (${pSym}) • Glass (${gSym})
+              </div>
+
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-2.5 flex items-center justify-between gap-2">
+                <div>${obsBadgeHtml(gd.round1.obs)}</div>
+                <div>${concBadgeHtml(gd.round1.conc)}</div>
+              </div>
+
+              ${gd.round1Reasoning ? `<div class="text-xs text-slate-700 bg-indigo-50/60 border border-indigo-100 rounded-xl p-2.5 mb-2.5">${formatReasoningLinesHtml(gd.round1Reasoning)}</div>` : ""}
+
+              <div class="bg-slate-50 rounded-xl p-2 border border-slate-200 mb-2.5">
+                <div class="text-[11px] font-bold text-slate-600 mb-1.5">
+                  🔎 ${t("Does the sentence match the experimental result?", "結論句子是否吻合實驗結果？")}
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="voteSentenceMatch(${g},'match')" class="touch-btn px-2 py-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 ${myVote === 'match' ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm' : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'}">
+                    <span>✅</span><span>${t("Matches", "吻合")} (${matchCount})</span>
+                  </button>
+                  <button onclick="voteSentenceMatch(${g},'mismatch')" class="touch-btn px-2 py-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 ${myVote === 'mismatch' ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-50'}">
+                    <span>⚠️</span><span>${t("Doesn't Match", "未吻合")} (${mismatchCount})</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <div class="space-y-1 max-h-24 overflow-y-auto mb-2">
+                ${comments.map(c => `
+                  <div class="text-[11px] bg-slate-100 rounded-lg px-2 py-1 text-slate-700">
+                    <span class="font-bold text-indigo-700">${escHtml(ctrl.anonymousMode ? "Peer" : `G${c.fromGroup}`)}:</span> ${escHtml(c.text)}
+                  </div>
+                `).join("")}
+              </div>
+              <div class="flex flex-wrap gap-1 mb-1.5">
+                ${PEER_QUICK_TAGS.map(tg => `
+                  <button onclick="postPeerComment(${g}, '${tg.icon} ${t(tg.en, tg.bi).replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[11px] font-semibold">
+                    ${tg.icon} ${t(tg.en, tg.bi)}
+                  </button>
+                `).join("")}
+              </div>
+              <div class="flex gap-1">
+                <input id="peerInput_${g}" type="text" placeholder="${t("Add physics comment...", "留下物理評論...")}" class="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+                <button onclick="submitPeerInput(${g})" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Send</button>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+      grid.innerHTML = cards.join("");
+      document.getElementById("peerWallProgress").textContent = `${submitted} / ${ctrl.groupCount} ${t("Groups", "組已提交")}`;
+    }
+
+    async function likePeerGroup(g) {
+      const cur = Number(lessonData[student.className]?.peerReviews?.[g]?.likes) || 0;
+      await writePath(`${student.className}/peerReviews/${g}/likes`, cur + 1);
+    }
+
+    async function voteSentenceMatch(g, verdict) {
+      const k = `g${student.groupId}`;
+      const cur = lessonData[student.className]?.peerReviews?.[g]?.matchVotes?.[k] || "";
+      await writePath(`${student.className}/peerReviews/${g}/matchVotes/${k}`, cur === verdict ? null : verdict);
+    }
+
+    async function postPeerComment(g, text) {
+      if (!text.trim()) return;
+      const existing = lessonData[student.className]?.peerReviews?.[g] || { likes: 0, comments: [] };
+      const list = Array.isArray(existing.comments) ? [...existing.comments] : Object.values(existing.comments || {});
+      list.push({ fromGroup: student.groupId, text: text.trim(), ts: Date.now() });
+      await writePath(`${student.className}/peerReviews/${g}/comments`, list);
+      showToast(t("💬 Comment posted!", "💬 已發佈互評留言！"));
+    }
+
+    function submitPeerInput(g) {
+      const inp = document.getElementById(`peerInput_${g}`);
+      if (!inp || !inp.value.trim()) return;
+      postPeerComment(g, inp.value);
+      inp.value = "";
+    }
+
+    // ==================== STEP 3: ROUND 2 GLASS ROD & VISIBLE GROWTH ====================
+    function setGrowthMode(mode, silent = false) {
+      r2Draft.mode = mode;
+      const cBtn = document.getElementById("modeConfirmBtn");
+      const rBtn = document.getElementById("modeReviseBtn");
+      if (mode === "confirm") {
+        cBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 transition";
+        rBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 transition";
+      } else {
+        cBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 transition";
+        rBtn.className = "touch-btn text-left p-3 rounded-xl border-2 border-amber-500 bg-amber-50 transition";
+      }
+      if (!silent) window._r2Touched = true;
+    }
+
+    function renderRound2Card() {
+      const card = document.getElementById("round2ExperimentCard");
+      if (!card) return;
+      const gd = getMyGroupData();
+      const r1 = gd?.round1 || r1Draft;
+
+      card.innerHTML = `
+        <div class="bg-slate-100 rounded-xl p-3 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-600">${t("Round 1 Reference (Rubbed Plastic Rod):", "首輪參考（摩擦後的膠棒）：")}</span>
+          <div class="flex items-center gap-2">${obsBadgeHtml(r1.obs)} <span>→</span> ${concBadgeHtml(r1.conc)}</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">${t("1. What happens when the rubbed GLASS rod approaches the same strip?", "1. 摩擦後的玻璃棒靠近同一條發泡膠條時有甚麼現象？")}</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { val: "Attracts", icon: "🧲", en: "Attracts", bi: "相吸", cls: "border-amber-500 bg-amber-500 text-white" },
+                { val: "Repels", icon: "↔️", en: "Repels", bi: "相斥", cls: "border-rose-600 bg-rose-600 text-white" },
+                { val: "No Effect", icon: "⏹️", en: "No Effect", bi: "無反應", cls: "border-slate-600 bg-slate-600 text-white" }
+              ].map(o => `
+                <button onclick="setR2Field('obs','${o.val}')" class="touch-btn px-2 py-2.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${r2Draft.obs === o.val ? o.cls + ' shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}">
+                  <span class="text-base">${o.icon}</span>
+                  <span>${t(o.en, o.bi)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">${t("2. Updated Conclusion (v2) after BOTH Rod Tests:", "2. 結合兩支棒測試後的更新結論 (v2)：")}</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { val: "Positively Charged", icon: "➕", en: "Positively Charged", bi: "帶正電", cls: "border-rose-500 bg-rose-50 text-rose-800" },
+                { val: "Negatively Charged", icon: "➖", en: "Negatively Charged", bi: "帶負電", cls: "border-blue-500 bg-blue-50 text-blue-800" },
+                { val: "Not Identified", icon: "❓", en: "Not Identified", bi: "未判斷", cls: "border-amber-500 bg-amber-50 text-amber-900" }
+              ].map(c => `
+                <button onclick="setR2Field('conc','${c.val}')" class="touch-btn px-1.5 py-2.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center gap-1 ${r2Draft.conc === c.val ? c.cls + ' ring-2 ring-offset-1 ring-slate-400' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+                  <span class="text-base">${c.icon}</span>
+                  <span class="text-center leading-tight">${t(c.en, c.bi)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setR2Field(field, val) {
+      window._r2Touched = true;
+      r2Draft[field] = val;
+      renderRound2Card();
+    }
+
+    function renderReflectionTags() {
+      const box = document.getElementById("reflectionTagsList");
+      if (!box) return;
+      box.innerHTML = REFLECTION_TAGS.map(tg => {
+        const active = r2Draft.tags.includes(tg.id);
+        return `
+          <button type="button" onclick="toggleReflectionTag('${tg.id}')" class="touch-btn px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-amber-500 text-white border-amber-600 shadow' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
+            ${active ? '✓ ' : '+ '}${t(tg.en, tg.bi)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleReflectionTag(id) {
+      window._r2Touched = true;
+      r2Draft.tags = r2Draft.tags.includes(id) ? r2Draft.tags.filter(x => x !== id) : [...r2Draft.tags, id];
+      renderReflectionTags();
+    }
+
+    // ==================== ROUND 2 DRAG & DROP SENTENCE BUILDER ====================
+    function buildR2SentenceText() {
+      const lines = [];
+      [[1, 2, 3], [4, 5, 6]].forEach(([a, b, c]) => {
+        if (r2SentenceSlots[a] || r2SentenceSlots[b] || r2SentenceSlots[c]) {
+          const p1 = getChipEn(R2_SENTENCE_CHIPS, r2SentenceSlots[a]) || "___";
+          const p2 = getChipEn(R2_SENTENCE_CHIPS, r2SentenceSlots[b]) || "___";
+          const p3 = getChipEn(R2_SENTENCE_CHIPS, r2SentenceSlots[c]) || "___";
+          lines.push(`${p1} ${p2}, so ${p3}.`);
+        }
+      });
+      return lines.join("\n");
+    }
+
+    function renderR2SentenceBuilder() {
+      const bank = document.getElementById("r2SentenceBank");
+      if (!bank) return;
+      const groups = [
+        { cat: "obj", labelEn: "1. Object", labelBi: "1. 物體", chipCls: "border-purple-300 bg-purple-50 text-purple-900 hover:border-purple-500" },
+        { cat: "obs", labelEn: "2. Observation", labelBi: "2. 實驗現象", chipCls: "border-blue-300 bg-blue-50 text-blue-900 hover:border-blue-500" },
+        { cat: "conc", labelEn: "3. Conclusion", labelBi: "3. 推論結論", chipCls: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500" }
+      ];
+      bank.innerHTML = groups.map(grp => `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-extrabold text-slate-500 uppercase mr-1 min-w-[100px]">${t(grp.labelEn, grp.labelBi)}:</span>
+          ${R2_SENTENCE_CHIPS.filter(c => c.cat === grp.cat).map(c => `
+            <div draggable="true" ondragstart="handleR2DragStart(event,'${c.id}')" onclick="selectR2Chip('${c.id}')" class="flow-chip touch-btn px-3 py-1.5 rounded-xl border-2 text-xs font-bold flex items-center ${grp.chipCls} ${selectedR2ChipId === c.id ? 'selected-chip' : ''}">
+              ${escHtml(t(c.en, c.bi))}
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+
+      const styles = [
+        { ph: t("+ Object", "+ 物體"), border: "border-purple-300 bg-purple-50/40 text-purple-500", filled: "border-purple-500 bg-purple-100 text-purple-950" },
+        { ph: t("+ Observation", "+ 實驗現象"), border: "border-blue-300 bg-blue-50/40 text-blue-500", filled: "border-blue-500 bg-blue-100 text-blue-950" },
+        { ph: t("+ Conclusion", "+ 推論結論"), border: "border-emerald-300 bg-emerald-50/40 text-emerald-600", filled: "border-emerald-500 bg-emerald-100 text-emerald-950" }
+      ];
+      for (let i = 1; i <= 6; i++) {
+        const el = document.getElementById(`r2Slot${i}`);
+        const m = styles[(i - 1) % 3];
+        const cid = r2SentenceSlots[i];
+        if (cid) {
+          const chip = R2_SENTENCE_CHIPS.find(c => c.id === cid);
+          el.className = `flow-slot px-3 py-2 border-2 border-solid rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer ${m.filled}`;
+          el.textContent = chip ? t(chip.en, chip.bi) : "";
+        } else {
+          el.className = `flow-slot min-w-[155px] px-3 py-2 border-2 border-dashed rounded-xl flex items-center justify-center text-xs font-bold cursor-pointer ${m.border}`;
+          el.textContent = m.ph;
+        }
+      }
+      const prev = document.getElementById("r2SentencePreview");
+      if (prev) prev.textContent = buildR2SentenceText() || t("(Drag or tap blocks above to build your final conclusion...)", "（請拖放或點選上方積木以組裝最終結論句子...）");
+    }
+
+    function handleR2DragStart(e, id) { e.dataTransfer.setData("text/plain", id); selectedR2ChipId = id; }
+    function handleR2DragOver(e) { e.preventDefault(); e.currentTarget.classList.add("drag-over"); }
+    function handleR2DragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+    function handleR2Drop(e, slot) {
+      e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+      const id = e.dataTransfer.getData("text/plain") || selectedR2ChipId;
+      if (id) { window._r2Touched = true; r2SentenceSlots[slot] = id; selectedR2ChipId = null; renderR2SentenceBuilder(); }
+    }
+    function selectR2Chip(id) { selectedR2ChipId = selectedR2ChipId === id ? null : id; renderR2SentenceBuilder(); }
+    function handleR2SlotTap(slot) {
+      if (selectedR2ChipId) { window._r2Touched = true; r2SentenceSlots[slot] = selectedR2ChipId; selectedR2ChipId = null; renderR2SentenceBuilder(); }
+      else if (r2SentenceSlots[slot]) { window._r2Touched = true; r2SentenceSlots[slot] = null; renderR2SentenceBuilder(); }
+    }
+    function resetR2SentenceBuilder() { window._r2Touched = true; r2SentenceSlots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null }; selectedR2ChipId = null; renderR2SentenceBuilder(); }
+
+    async function submitRound2() {
+      if (!r2Draft.obs || !r2Draft.conc) {
+        showToast(t("Please select your Glass Rod observation and updated conclusion.", "請先選擇玻璃棒測試現象及更新結論。"));
+        return;
+      }
+      const existing = getMyGroupData() || {};
+      const payload = {
+        ...existing,
+        groupId: student.groupId,
+        growthMode: r2Draft.mode,
+        reflectionTags: [...r2Draft.tags],
+        round2: { obs: r2Draft.obs, conc: r2Draft.conc },
+        r2SentenceSlots: { ...r2SentenceSlots },
+        round2Reasoning: buildR2SentenceText(),
+        r2Timestamp: Date.now()
+      };
+      const btn = document.getElementById("submitR2Btn");
+      btn.disabled = true;
+      try {
+        await writePath(`${student.className}/groups/${student.groupId}`, payload);
+        document.getElementById("r2SavedBadge").classList.remove("hidden");
+        renderVisibleGrowthCard();
+        showToast(t("🌟 Visible Growth Card generated!", "🌟 已儲存次輪驗證並生成成長見證卡！"));
+      } catch (err) {
+        showToast("Save error: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderVisibleGrowthCard() {
+      const card = document.getElementById("visibleGrowthCard");
+      const gd = getMyGroupData();
+      if (!gd || !gd.round2) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+
+      const tagsHtml = (gd.reflectionTags || []).map(id => {
+        const f = REFLECTION_TAGS.find(x => x.id === id);
+        return f ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">🌱 ${t(f.en, f.bi)}</span>` : "";
+      }).join("");
+
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🌟</span>
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">${t("Visible Growth Card", "看得見的成長 • 科學成長見證卡")}</div>
+              <h4 class="text-base font-extrabold text-slate-900">${student.className} • Group ${student.groupId} — ${gd.growthMode === "revise" ? t("Brave Revision (v1 → v2)", "勇於實證修正 (v1 → v2)") : t("Verified & Completed (v1 → v2)", "嚴謹驗證與補全 (v1 → v2)")}</h4>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">✓ ${t("Two-Rod Evidence", "雙棒實證完成")}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div class="bg-white rounded-xl p-3 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 mb-1">${t("Round 1 — Plastic Rod (v1)", "首輪 — 膠棒 (v1)")}</div>
+            <div class="flex items-center gap-2">${obsBadgeHtml(gd.round1?.obs)} → ${concBadgeHtml(gd.round1?.conc)}</div>
+          </div>
+          <div class="bg-white rounded-xl p-3 border border-emerald-300">
+            <div class="text-xs font-bold text-emerald-700 mb-1">${t("Round 2 — Glass Rod (v2)", "次輪 — 玻璃棒 (v2)")}</div>
+            <div class="flex items-center gap-2">${obsBadgeHtml(gd.round2?.obs)} → ${concBadgeHtml(gd.round2?.conc)}</div>
+          </div>
+        </div>
+
+        ${tagsHtml ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${tagsHtml}</div>` : ""}
+        ${gd.round2Reasoning ? `<div class="bg-white/90 rounded-xl p-3 border border-emerald-200 text-xs sm:text-sm text-slate-800"><div class="font-bold text-emerald-800 mb-1">${t("Final Conclusion (v2):", "最終結論 (v2)：")}</div>${formatReasoningLinesHtml(gd.round2Reasoning)}</div>` : ""}
+      `;
+    }
+
+    // ==================== STEP 4: 5-MIN MASTERY QUIZ ====================
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      if (!container) return;
+      const savedQuiz = lessonData[student.className]?.quizzes?.[student.classNo] || null;
+      const submitted = Boolean(savedQuiz);
+
+      const badge = document.getElementById("quizScoreBadge");
+      if (submitted) {
+        badge.classList.remove("hidden");
+        badge.textContent = `${t("Score", "得分")}: ${savedQuiz.score} / ${QUIZ_QUESTIONS.length}`;
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      container.innerHTML = QUIZ_QUESTIONS.map((q, idx) => {
+        const chosen = quizDraft[idx] || savedQuiz?.answers?.[idx] || "";
+        const isCorrect = submitted && chosen === q.answer;
+        return `
+          <div class="rounded-2xl border ${submitted ? (isCorrect ? 'border-emerald-300 bg-emerald-50/30' : 'border-rose-300 bg-rose-50/30') : 'border-slate-200 bg-slate-50/50'} p-4">
+            <div class="font-bold text-sm text-slate-900 mb-3">${escHtml(t(q.en, q.bi))}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${q.options.map(opt => {
+                const isSel = chosen === opt.key;
+                let cls = "border-slate-200 bg-white text-slate-800 hover:border-purple-400";
+                if (submitted) {
+                  if (opt.key === q.answer) cls = "border-emerald-500 bg-emerald-100 text-emerald-900 font-bold";
+                  else if (isSel) cls = "border-rose-500 bg-rose-100 text-rose-900";
+                } else if (isSel) {
+                  cls = "border-purple-600 bg-purple-600 text-white font-bold shadow";
+                }
+                return `
+                  <button onclick="selectQuizOption(${idx},'${opt.key}')" class="touch-btn text-left px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm transition flex items-start gap-2 ${cls}">
+                    <span class="font-extrabold">${opt.key}.</span>
+                    <span>${escHtml(t(opt.en, opt.bi))}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            ${submitted ? `<div class="mt-3 p-2.5 rounded-xl text-xs font-semibold ${isCorrect ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${isCorrect ? '✅ ' : '💡 '}${escHtml(t(q.expEn, q.expBi))}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectQuizOption(idx, key) { quizDraft[idx] = key; renderQuiz(); }
+
+    async function submitQuiz() {
+      const answers = [];
+      let score = 0;
+      for (let i = 0; i < QUIZ_QUESTIONS.length; i++) {
+        const saved = lessonData[student.className]?.quizzes?.[student.classNo]?.answers?.[i];
+        const ans = quizDraft[i] || saved || "";
+        if (!ans) {
+          showToast(t(`Please answer Question ${i + 1} first.`, `請先作答第 ${i + 1} 題。`));
+          return;
+        }
+        answers.push(ans);
+        if (ans === QUIZ_QUESTIONS[i].answer) score++;
+      }
+      await writePath(`${student.className}/quizzes/${student.classNo}`, {
+        classNo: student.classNo, groupId: student.groupId, answers, score, total: QUIZ_QUESTIONS.length, ts: Date.now()
+      });
+      showToast(t(`🎯 Quiz submitted! Score: ${score}/${QUIZ_QUESTIONS.length}`, `🎯 已提交小測！得分：${score}/${QUIZ_QUESTIONS.length}`));
+      renderQuiz();
+    }
+
+    // ==================== STEP 5A: CHARGE-INDUCTION SIMULATION ====================
+    function setSimRod(type) {
+      simRodType = type;
+      const nBtn = document.getElementById("simNegBtn");
+      const pBtn = document.getElementById("simPosBtn");
+      if (type === "neg") {
+        nBtn.className = "touch-btn px-3.5 py-2 rounded-xl border-2 border-blue-600 bg-blue-600 text-white text-xs font-bold shadow";
+        pBtn.className = "touch-btn px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-bold";
+      } else {
+        nBtn.className = "touch-btn px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-bold";
+        pBtn.className = "touch-btn px-3.5 py-2 rounded-xl border-2 border-rose-600 bg-rose-600 text-white text-xs font-bold shadow";
+      }
+      drawInductionSim();
+    }
+
+    function drawInductionSim() {
+      const canvas = document.getElementById("inductionCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const val = Number(document.getElementById("simDistSlider").value); // 0 = far, 100 = very close
+      const closeness = val / 100;
+
+      document.getElementById("simDistLabel").textContent =
+        closeness < 0.3 ? t("Far", "較遠") : closeness < 0.7 ? t("Closer", "靠近中") : t("Very Close!", "非常接近！");
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle grid
+      ctx.strokeStyle = "rgba(148,163,184,0.1)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      // Rod on Left: moves from x=60 to x=290
+      const rodX = 50 + closeness * 235;
+      const rodW = 190, rodH = 54, rodY = 118;
+      ctx.fillStyle = simRodType === "neg" ? "#1d4ed8" : "#be123c";
+      ctx.strokeStyle = simRodType === "neg" ? "#93c5fd" : "#fda4af";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(rodX, rodY, rodW, rodH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rod label & charges
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(simRodType === "neg" ? "Plastic Rod (−)" : "Glass Rod (+)", rodX + rodW / 2, rodY - 12);
+
+      const sym = simRodType === "neg" ? "−" : "+";
+      ctx.font = "bold 20px sans-serif";
+      for (let i = 0; i < 5; i++) {
+        ctx.fillText(sym, rodX + 26 + i * 35, rodY + 34);
+      }
+
+      // Neutral Polystyrene Strip on Right: shifts slightly left when attracted!
+      const pullShift = closeness > 0.35 ? (closeness - 0.35) * 42 : 0;
+      const stripX = 585 - pullShift;
+      const stripW = 225, stripH = 82, stripY = 104;
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(stripX, stripY, stripW, stripH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText("Neutral Polystyrene Strip (Net Charge = 0)", stripX + stripW / 2, stripY - 12);
+
+      // Draw 5 fixed positive nuclei (+) and 5 shifting negative electrons (−)
+      const shiftAmt = closeness * 16 * (simRodType === "neg" ? 1 : -1); // neg rod pushes e- right (+); pos rod pulls e- left (-)
+      const rows = [stripY + 26, stripY + 60];
+      const cols = [stripX + 35, stripX + 85, stripX + 135, stripX + 185];
+
+      rows.forEach(ry => {
+        cols.forEach(cx => {
+          // Fixed + charge
+          ctx.fillStyle = "#e11d48";
+          ctx.beginPath();
+          ctx.arc(cx, ry, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText("+", cx, ry + 5);
+
+          // Shifting - electron
+          const ex = cx + shiftAmt;
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath();
+          ctx.arc(ex, ry + (shiftAmt === 0 ? 0 : 0), 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText("−", ex, ry + 5);
+        });
+      });
+
+      // Induced surface labels when close
+      if (closeness > 0.35) {
+        const nearSign = simRodType === "neg" ? "Slightly +" : "Slightly −";
+        const farSign = simRodType === "neg" ? "Slightly −" : "Slightly +";
+        ctx.fillStyle = simRodType === "neg" ? "#fda4af" : "#93c5fd";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText(nearSign, stripX + 36, stripY + stripH + 22);
+        ctx.fillStyle = simRodType === "neg" ? "#93c5fd" : "#fda4af";
+        ctx.fillText(farSign, stripX + stripW - 36, stripY + stripH + 22);
+
+        // Net attraction arrow
+        const arrowY = 145;
+        const aStart = stripX - 10;
+        const aEnd = stripX - 55 - closeness * 25;
+        ctx.strokeStyle = "#fbbf24";
+        ctx.fillStyle = "#fbbf24";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(aStart, arrowY);
+        ctx.lineTo(aEnd, arrowY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(aEnd, arrowY);
+        ctx.lineTo(aEnd + 12, arrowY - 7);
+        ctx.lineTo(aEnd + 12, arrowY + 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("NET ATTRACTION!", (aStart + aEnd) / 2, arrowY - 14);
+      }
+
+      // Live caption
+      const cap = document.getElementById("simCaption");
+      if (closeness < 0.35) {
+        cap.textContent = t(
+          "Slide the rod closer: Inside a neutral object, equal numbers of (+) and (−) charges are evenly distributed (net charge = 0).",
+          "將帶電棒拖近：中性物體內部有等量的正 (+) 負 (−) 電荷均勻分佈（總淨電荷 = 0）。"
+        );
+      } else if (simRodType === "neg") {
+        cap.textContent = t(
+          "The negative plastic rod pushes electrons (−) slightly to the far side, leaving the near side slightly positive (+). Opposite charges are closer → NET ATTRACTION!",
+          "帶負電膠棒把發泡膠條內的電子 (−) 推向遠端，令近端略帶正電 (+)。近端異性相吸大於遠端排斥 → 淨吸引力！"
+        );
+      } else {
+        cap.textContent = t(
+          "The positive glass rod pulls electrons (−) slightly to the near side! Opposite charges are closer → NET ATTRACTION again!",
+          "帶正電玻璃棒把電子 (−) 拉向近端，令近端略帶負電 (−)。近端異性相吸大於遠端排斥 → 同樣產生淨吸引力！"
+        );
+      }
+    }
+
+    // ==================== STEP 5B: FLOWCHART BUILDER ====================
+    function renderFlowchartBank() {
+      const bank = document.getElementById("flowchartBank");
+      if (!bank) return;
+      const placed = Object.values(flowSlots).filter(Boolean);
+      bank.innerHTML = FLOW_CHIPS.map(c => `
+        <div draggable="true" ondragstart="handleDragStart(event,'${c.id}')" onclick="selectFlowChip('${c.id}')"
+             class="flow-chip touch-btn px-3 py-2 rounded-xl border-2 text-xs font-bold flex items-center gap-1.5 ${placed.includes(c.id) ? 'opacity-40 border-slate-200 bg-slate-100 text-slate-400' : 'border-sky-300 bg-white text-slate-800 shadow-sm hover:border-sky-500'} ${selectedFlowChipId === c.id ? 'selected-chip' : ''}">
+          <span>${c.icon}</span><span>${escHtml(t(c.en, c.bi))}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderFlowchartSlots() {
+      for (let s = 1; s <= 4; s++) {
+        const el = document.getElementById(`flowSlot${s}`);
+        if (!el) continue;
+        const cid = flowSlots[s];
+        el.classList.remove("border-emerald-500", "bg-emerald-50", "border-rose-500", "bg-rose-50");
+        if (cid) {
+          const chip = FLOW_CHIPS.find(c => c.id === cid);
+          el.classList.remove("border-dashed", "border-slate-400", "text-slate-400");
+          el.classList.add("border-solid", "border-sky-500", "bg-sky-50", "text-slate-900");
+          el.innerHTML = `<div class="flex items-center gap-1.5 text-xs font-extrabold"><span>${chip.icon}</span><span>${escHtml(t(chip.en, chip.bi))}</span></div>`;
+        } else {
+          el.classList.remove("border-solid", "border-sky-500", "bg-sky-50", "text-slate-900");
+          el.classList.add("border-dashed", "border-slate-400", "text-slate-400");
+          el.innerHTML = t("+ Tap / Drop Block", "+ 點擊或拖放積木");
+        }
+      }
+    }
+
+    function handleDragStart(e, id) { e.dataTransfer.setData("text/plain", id); selectedFlowChipId = id; }
+    function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add("drag-over"); }
+    function handleDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+    function handleDrop(e, s) {
+      e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+      const id = e.dataTransfer.getData("text/plain") || selectedFlowChipId;
+      if (id) placeChipInSlot(id, s);
+    }
+    function selectFlowChip(id) { selectedFlowChipId = selectedFlowChipId === id ? null : id; renderFlowchartBank(); }
+    function handleSlotTap(s) {
+      if (selectedFlowChipId) { placeChipInSlot(selectedFlowChipId, s); selectedFlowChipId = null; }
+      else if (flowSlots[s]) { flowSlots[s] = null; document.getElementById("flowchartFeedback").classList.add("hidden"); renderFlowchartBank(); renderFlowchartSlots(); }
+    }
+    function placeChipInSlot(id, s) {
+      for (let k = 1; k <= 4; k++) if (flowSlots[k] === id) flowSlots[k] = null;
+      flowSlots[s] = id;
+      document.getElementById("flowchartFeedback").classList.add("hidden");
+      renderFlowchartBank();
+      renderFlowchartSlots();
+    }
+    function resetFlowchart() {
+      flowSlots = { 1: null, 2: null, 3: null, 4: null };
+      selectedFlowChipId = null;
+      document.getElementById("flowchartFeedback").classList.add("hidden");
+      renderFlowchartBank();
+      renderFlowchartSlots();
+    }
+
+    async function checkFlowchart() {
+      let okCount = 0;
+      for (let s = 1; s <= 4; s++) {
+        const el = document.getElementById(`flowSlot${s}`);
+        const ok = flowSlots[s] === FLOW_ANSWER_KEY[s];
+        el.classList.remove("border-sky-500", "bg-sky-50", "border-emerald-500", "bg-emerald-50", "border-rose-500", "bg-rose-50");
+        if (ok) { okCount++; el.classList.add("border-emerald-500", "bg-emerald-50"); }
+        else { el.classList.add("border-rose-500", "bg-rose-50"); }
+      }
+      const fb = document.getElementById("flowchartFeedback");
+      const fbTxt = document.getElementById("flowchartFeedbackText");
+      const dl = document.getElementById("downloadFlowBtn");
+      fb.classList.remove("hidden");
+
+      if (okCount === 4) {
+        fb.className = "mt-4 p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-sm font-bold flex flex-wrap items-center justify-between gap-3";
+        fbTxt.textContent = t("🎉 Perfect! Your Electrostatics Logic Flowchart is 100% accurate. Download it as your revision card!", "🎉 全部正確！你的靜電辨別流程圖完全準確，立即下載作溫習筆記！");
+        dl.classList.remove("hidden");
+        await writePath(`${student.className}/groups/${student.groupId}/flowchartCompleted`, true);
+      } else {
+        fb.className = "mt-4 p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm font-bold flex flex-wrap items-center justify-between gap-3";
+        fbTxt.textContent = t(`🔍 ${okCount}/4 boxes match. Remember: Repulsion proves like charge, while attraction needs a second rod test!`, `🔍 目前答對 ${okCount}/4 格。記住：相斥可確定帶同性電荷，相吸則必須用第二支棒驗證！`);
+        dl.classList.add("hidden");
+      }
+    }
+
+    function downloadFlowchartImage() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1100; canvas.height = 720;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#f8fafc"; ctx.fillRect(0, 0, 1100, 720);
+
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, 1100, 94);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 28px sans-serif";
+      ctx.fillText("F.3 Physics Revision Card: Electrostatics Logic Flowchart", 40, 46);
+      ctx.fillStyle = "#fcd34d"; ctx.font = "18px sans-serif";
+      ctx.fillText(`Class ${student.className} • Group ${student.groupId} • #${student.classNo}  |  Why Repulsion Is the Only Sure Test`, 40, 76);
+
+      function box(x, y, w, h, txt, bg, bd, col) {
+        ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = col; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(txt, x, y + h / 2 + 6);
+      }
+      function line(x1, y1, x2, y2, c = "#64748b") {
+        ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+
+      box(550, 125, 520, 54, "Step 1: Bring Negatively Charged Plastic Rod (−) near X", "#1e293b", "#0f172a", "#ffffff");
+      line(550, 179, 550, 210); line(260, 210, 790, 210);
+
+      // Left: Repels
+      line(260, 210, 260, 260, "#2563eb");
+      ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("Repels", 260, 245);
+      box(260, 265, 310, 58, "Negatively Charged (Sure Test!)", "#dbeafe", "#2563eb", "#1e3a8a");
+
+      // Right: Attracts
+      line(790, 210, 790, 260, "#d97706");
+      ctx.fillStyle = "#b45309"; ctx.fillText("Attracts", 790, 245);
+      box(790, 265, 360, 54, "Not Identified (+ or Neutral)", "#fef3c7", "#d97706", "#78350f");
+
+      line(790, 319, 790, 360);
+      box(790, 360, 440, 54, "Step 2: Bring Positively Charged Glass Rod (+) near X", "#fff1f2", "#e11d48", "#881337");
+      line(790, 414, 790, 445); line(620, 445, 940, 445);
+
+      line(620, 445, 620, 495, "#e11d48");
+      ctx.fillStyle = "#be123c"; ctx.fillText("Repels", 620, 480);
+      box(620, 500, 240, 56, "Positively Charged (+)", "#ffe4e6", "#e11d48", "#881337");
+
+      line(940, 445, 940, 495, "#059669");
+      ctx.fillStyle = "#047857"; ctx.fillText("Attracts", 940, 480);
+      box(940, 500, 250, 56, "Neutral Object (Uncharged)", "#d1fae5", "#059669", "#064e3b");
+
+      ctx.fillStyle = "#e2e8f0"; ctx.fillRect(40, 625, 1020, 58);
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 17px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Key Physics Rule: Any charged object attracts a neutral object. Repulsion is the ONLY sure test for charge!", 550, 660);
+
+      const a = document.createElement("a");
+      a.download = `F3_Electrostatics_Flowchart_${student.className}_G${student.groupId}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+      showToast(t("⬇️ Revision card downloaded!", "⬇️ 已下載溫習流程圖圖片！"));
+    }
+
+    // ==================== TEACHER PANEL ====================
+    function openTeacherAuth() {
+      if (isTeacherView) return;
+      document.getElementById("teacherPwdInput").value = "";
+      document.getElementById("teacherPwdError").classList.add("hidden");
+      document.getElementById("teacherAuthModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("teacherPwdInput").focus(), 100);
+    }
+
+    function verifyTeacherPwd() {
+      if (document.getElementById("teacherPwdInput").value === TEACHER_PWD) {
+        closeModal("teacherAuthModal");
+        closeModal("loginModal");
+        isTeacherView = true;
+        document.getElementById("studentPanel").classList.add("hidden");
+        document.getElementById("pauseOverlay").classList.add("hidden");
+        document.getElementById("teacherPanel").classList.remove("hidden");
+        const curCount = Object.keys(lessonData[teacherActiveClass]?.groups || {}).length;
+        if (curCount === 0) {
+          const found = CLASSES.find(c => Object.keys(lessonData[c]?.groups || {}).length > 0);
+          if (found) teacherActiveClass = found;
+        }
+        renderTeacherPanel();
+      } else {
+        document.getElementById("teacherPwdError").classList.remove("hidden");
+      }
+    }
+
+    function exitTeacherPanel() {
+      isTeacherView = false;
+      document.getElementById("teacherPanel").classList.add("hidden");
+      document.getElementById("studentPanel").classList.remove("hidden");
+      if (!student.classNo) openLoginModal();
+      syncStudentControls();
+    }
+
+    function selectTeacherClass(cls) { teacherActiveClass = cls; renderTeacherPanel(); }
+
+    function renderTeacherPanel() {
+      const ctrl = getClassControl(teacherActiveClass);
+
+      document.getElementById("teacherClassPills").innerHTML = CLASSES.map(c => {
+        const gc = getClassControl(c).groupCount;
+        const sub = Object.values(lessonData[c]?.groups || {}).filter(g => g && g.round1).length;
+        const active = c === teacherActiveClass;
+        return `<button onclick="selectTeacherClass('${c}')" class="touch-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition ${active ? 'bg-amber-400 text-slate-950 border-amber-200 shadow' : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}">${c} <span class="ml-1 opacity-80">${sub}/${gc}</span></button>`;
+      }).join("");
+
+      document.getElementById("groupCountClassLabel").textContent = teacherActiveClass;
+      document.getElementById("pacingClassLabel").textContent = teacherActiveClass;
+      document.getElementById("teacherGroupCountSelect").value = String(ctrl.groupCount);
+
+      const anonBtn = document.getElementById("anonModeBtn");
+      anonBtn.textContent = ctrl.anonymousMode ? "🕶️ Anonymous Projection: ON" : "🕶️ Anonymous Projection: OFF";
+      anonBtn.className = ctrl.anonymousMode
+        ? "touch-btn px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-extrabold shadow"
+        : "touch-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-slate-200";
+
+      const locks = [
+        { key: "paused", label: "⏸️ Pause iPads (Lab)", onText: "PAUSED", offText: "LIVE", isPause: true },
+        { key: "step1Unlocked", label: "1️⃣ Round 1 (Plastic)", onText: "OPEN", offText: "LOCKED" },
+        { key: "step2Unlocked", label: "2️⃣ Peer Wall", onText: "OPEN", offText: "LOCKED" },
+        { key: "step3Unlocked", label: "3️⃣ Round 2 (Glass)", onText: "OPEN", offText: "LOCKED" },
+        { key: "step4Unlocked", label: "4️⃣ 5-Min Quiz", onText: "OPEN", offText: "LOCKED" },
+        { key: "step5Unlocked", label: "5️⃣ Sim & Flowchart", onText: "OPEN", offText: "LOCKED" }
+      ];
+      document.getElementById("teacherLockGrid").innerHTML = locks.map(cfg => {
+        const val = ctrl[cfg.key];
+        const cls = cfg.isPause
+          ? (val ? "bg-rose-600 text-white border-rose-700 shadow" : "bg-slate-100 text-slate-700 border-slate-300")
+          : (val ? "bg-emerald-600 text-white border-emerald-700 shadow" : "bg-slate-100 text-slate-500 border-slate-300");
+        return `<button onclick="toggleControlFlag('${cfg.key}')" class="touch-btn p-2.5 rounded-xl border text-left transition ${cls}"><div class="text-xs font-extrabold">${cfg.label}</div><div class="text-[11px] font-bold mt-0.5 opacity-90">${val ? cfg.onText : cfg.offText}</div></button>`;
+      }).join("");
+
+      document.getElementById("teacherFocusInput").value = ctrl.focusPrompt || "";
+      renderSmartConflictDetector(ctrl);
+      renderTeacherMatrix(ctrl);
+      renderTeacherQuizAnalytics();
+    }
+
+    async function updateClassGroupCount(val) {
+      const n = Math.min(12, Math.max(4, Number(val) || DEFAULT_GROUP_COUNT));
+      await writePath(`${teacherActiveClass}/control/groupCount`, n);
+      showToast(`${teacherActiveClass} set to ${n} groups.`);
+    }
+
+    async function toggleControlFlag(flag) {
+      const ctrl = getClassControl(teacherActiveClass);
+      await writePath(`${teacherActiveClass}/control/${flag}`, !ctrl[flag]);
+    }
+
+    async function toggleAnonymousMode() { await toggleControlFlag("anonymousMode"); }
+
+    async function setAllLocks(unlockAll) {
+      const ctrl = getClassControl(teacherActiveClass);
+      await writePath(`${teacherActiveClass}/control`, {
+        ...ctrl, paused: false, step1Unlocked: true,
+        step2Unlocked: unlockAll, step3Unlocked: unlockAll, step4Unlocked: unlockAll, step5Unlocked: unlockAll
+      });
+      showToast(unlockAll ? "All 5 steps unlocked!" : "Reset to Step 1 only.");
+    }
+
+    async function pushFocusPrompt() {
+      await writePath(`${teacherActiveClass}/control/focusPrompt`, document.getElementById("teacherFocusInput").value.trim());
+      showToast("Focus prompt pushed!");
+    }
+
+    async function clearFocusPrompt() {
+      document.getElementById("teacherFocusInput").value = "";
+      await writePath(`${teacherActiveClass}/control/focusPrompt`, "");
+    }
+
+    function renderSmartConflictDetector(ctrl) {
+      const list = document.getElementById("conflictDetectorList");
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      const alerts = [];
+      const overConc = [], recallErr = [], obsMap = { Attracts: [], Repels: [], "No Effect": [] };
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        if (!gd || !gd.round1) continue;
+        const name = getGroupDisplayName(g, ctrl.anonymousMode);
+        if (obsMap[gd.round1.obs]) obsMap[gd.round1.obs].push(name);
+        if (gd.round1.obs === "Attracts" && (gd.round1.conc === "Positively Charged" || gd.round1.conc === "Negatively Charged")) {
+          overConc.push(`${name} (Attracts → ${gd.round1.conc})`);
+        }
+        if (gd.priorRecall && (gd.priorRecall.plasticCharge !== "Negative" || gd.priorRecall.glassCharge !== "Positive")) {
+          recallErr.push(`${name} (Plastic=${gd.priorRecall.plasticCharge}, Glass=${gd.priorRecall.glassCharge})`);
+        }
+      }
+
+      if (overConc.length) alerts.push({ type: "amber", title: `🎯 Attraction Over-Conclusion Trap (${overConc.length} groups)`, detail: `Concluded charged from attraction alone: ${overConc.join(" • ")}` });
+      if (recallErr.length) alerts.push({ type: "rose", title: `⚠️ Prior Rod Charge Recall Check (${recallErr.length} groups)`, detail: `Different rod charge convention recorded: ${recallErr.join(" • ")}` });
+      const activeObs = Object.entries(obsMap).filter(([, arr]) => arr.length > 0);
+      if (activeObs.length > 1) {
+        alerts.push({ type: "indigo", title: "🔬 Cross-Group Observation Discrepancy", detail: activeObs.map(([k, arr]) => `${k} (${arr.join(", ")})`).join(" vs ") });
+      }
+
+      list.innerHTML = alerts.length
+        ? alerts.map(a => `<div class="p-3 rounded-xl border ${a.type === 'rose' ? 'bg-rose-50 border-rose-300 text-rose-900' : a.type === 'amber' ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-indigo-50 border-indigo-300 text-indigo-900'}"><div class="text-xs font-extrabold mb-0.5">${escHtml(a.title)}</div><div class="text-xs opacity-90">${escHtml(a.detail)}</div></div>`).join("")
+        : `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">✅ No logic conflicts or discrepancies detected yet for ${teacherActiveClass}.</div>`;
+    }
+
+    function openComparisonModal() {
+      const ctrl = getClassControl(teacherActiveClass);
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      const rows = [];
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        if (!gd?.round1) continue;
+        rows.push(`
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="font-extrabold text-base text-slate-900 mb-2">${ANON_NAMES[g - 1] || `Team ${g}`}</div>
+            <div class="flex items-center gap-2 mb-2">${obsBadgeHtml(gd.round1.obs)} → ${concBadgeHtml(gd.round1.conc)}</div>
+            ${gd.round1Reasoning ? `<div class="text-xs text-slate-700 bg-white border border-slate-200 rounded-xl p-2.5">${formatReasoningLinesHtml(gd.round1Reasoning)}</div>` : ""}
+          </div>
+        `);
+      }
+      document.getElementById("comparisonModalBody").innerHTML = rows.length
+        ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${rows.join("")}</div>`
+        : `<div class="text-center text-slate-500 py-10">No Round 1 submissions yet for ${teacherActiveClass}.</div>`;
+      document.getElementById("comparisonModal").classList.remove("hidden");
+    }
+
+    function renderTeacherMatrix(ctrl) {
+      const tbody = document.getElementById("teacherMatrixBody");
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      let r1Done = 0, r2Done = 0;
+      const rows = [];
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        const name = getGroupDisplayName(g, ctrl.anonymousMode);
+        if (gd?.round1) r1Done++;
+        if (gd?.round2) r2Done++;
+
+        if (!gd?.round1) {
+          rows.push(`<tr class="text-slate-400"><td class="p-2.5 font-bold">${escHtml(name)}</td><td colspan="5" class="p-2.5 text-xs italic">Waiting for submission...</td></tr>`);
+          continue;
+        }
+
+        const pVotes = lessonData[teacherActiveClass]?.peerReviews?.[g]?.matchVotes || {};
+        const pMatch = Object.values(pVotes).filter(v => v === "match").length;
+        const pMis = Object.values(pVotes).filter(v => v === "mismatch").length;
+
+        rows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-extrabold text-slate-900 align-top">${escHtml(name)}</td>
+            <td class="p-2.5 text-xs align-top">Plastic: <b>${escHtml(gd.priorRecall?.plasticCharge || "—")}</b><br>Glass: <b>${escHtml(gd.priorRecall?.glassCharge || "—")}</b></td>
+            <td class="p-2.5 space-y-1 align-top">${obsBadgeHtml(gd.round1.obs)}<br>${concBadgeHtml(gd.round1.conc)}</td>
+            <td class="p-2.5 space-y-1 align-top">${gd.round2 ? `${obsBadgeHtml(gd.round2.obs)}<br>${concBadgeHtml(gd.round2.conc)}` : `<span class="text-xs text-slate-400">Pending</span>`}</td>
+            <td class="p-2.5 space-y-1 align-top">
+              ${(pMatch || pMis) ? `<div class="text-[11px] font-bold text-slate-600">Peer: <span class="text-emerald-700">✅${pMatch}</span> / <span class="text-amber-700">⚠️${pMis}</span></div>` : ""}
+              ${gd.round2 ? (gd.growthMode === "revise" ? `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">🔄 Revised</span>` : `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">✅ Confirmed</span>`) : ""}
+              ${gd.flowchartCompleted ? `<span class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">🧩 Flowchart</span>` : ""}
+            </td>
+            <td class="p-2.5 text-xs align-top max-w-xs">
+              ${gd.round1Reasoning ? `<div><div class="font-bold text-slate-500">v1:</div>${formatReasoningLinesHtml(gd.round1Reasoning)}</div>` : ""}
+              ${gd.round2Reasoning ? `<div class="text-emerald-800 mt-1"><div class="font-bold">v2:</div>${formatReasoningLinesHtml(gd.round2Reasoning)}</div>` : ""}
+            </td>
+          </tr>
+        `);
+      }
+      tbody.innerHTML = rows.join("");
+      document.getElementById("teacherMatrixSummary").textContent = `Round 1: ${r1Done}/${ctrl.groupCount}  •  Round 2: ${r2Done}/${ctrl.groupCount}`;
+    }
+
+    function renderTeacherQuizAnalytics() {
+      const subs = Object.values(lessonData[teacherActiveClass]?.quizzes || {}).filter(Boolean);
+      document.getElementById("teacherQuizStats").textContent = `${subs.length} Submissions`;
+      const acc = [], colors = [], htmls = [];
+
+      QUIZ_QUESTIONS.forEach((q, idx) => {
+        const counts = { A: 0, B: 0, C: 0, D: 0 };
+        let ok = 0;
+        subs.forEach(s => {
+          const a = s.answers?.[idx];
+          if (a && counts[a] !== undefined) counts[a]++;
+          if (a === q.answer) ok++;
+        });
+        const pct = subs.length ? Math.round((ok / subs.length) * 100) : 0;
+        acc.push(pct);
+        colors.push(pct >= 75 ? "#10b981" : pct >= 50 ? "#f59e0b" : "#ef4444");
+        htmls.push(`
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+              <span>Q${idx + 1} (Ans: ${q.answer})</span>
+              <span class="${pct >= 75 ? 'text-emerald-700' : pct >= 50 ? 'text-amber-700' : 'text-rose-700'}">${pct}% correct</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-600">
+              ${["A", "B", "C", "D"].map(k => `<span class="px-1.5 py-0.5 rounded ${k === q.answer ? 'bg-emerald-100 text-emerald-800 font-bold' : 'bg-white border border-slate-200'}">${k}: ${counts[k]}</span>`).join("")}
+            </div>
+          </div>
+        `);
+      });
+      document.getElementById("quizOptionBreakdown").innerHTML = htmls.join("");
+
+      const ctx = document.getElementById("quizAccuracyChart").getContext("2d");
+      if (quizChartInstance) quizChartInstance.destroy();
+      quizChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Q1 (Trap)", "Q2 (Repulsion)", "Q3 (2-Rod)", "Q4 (3-Obj)", "Q5 (Mass)"],
+          datasets: [{ label: "Accuracy (%)", data: acc, backgroundColor: colors, borderRadius: 8 }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById("quizRosterChips").innerHTML = subs.length
+        ? subs.sort((a, b) => Number(a.classNo) - Number(b.classNo)).map(s => `<span class="px-2.5 py-1 rounded-full text-xs font-bold border ${s.score >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : s.score >= 3 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">#${escHtml(s.classNo)} (G${escHtml(s.groupId)}): ${s.score}/${s.total}</span>`).join("")
+        : `<span class="text-xs text-slate-400">No individual quiz submissions yet.</span>`;
+    }
+
+    async function autoFillMissingGroups() {
+      const ctrl = getClassControl(teacherActiveClass);
+      const existing = lessonData[teacherActiveClass]?.groups || {};
+      const templates = [
+        {
+          prior: { plasticCharge: "Negative", glassCharge: "Positive" },
+          r1: { obs: "Attracts", conc: "Positively Charged" },
+          r1Reason: "The polystyrene strip is attracted by the rubbed plastic rod, so it is positively charged.",
+          r2: { obs: "Attracts", conc: "Not Identified" },
+          r2Reason: "The polystyrene strip is attracted by BOTH oppositely charged rods, so it is neither positively nor negatively charged.",
+          mode: "revise", tags: ["both_attract", "attract_not_proof"], flow: true
+        },
+        {
+          prior: { plasticCharge: "Negative", glassCharge: "Positive" },
+          r1: { obs: "Attracts", conc: "Not Identified" },
+          r1Reason: "The polystyrene strip is attracted by the rubbed plastic rod, so we don't know yet.",
+          r2: { obs: "Attracts", conc: "Not Identified" },
+          r2Reason: "The polystyrene strip is attracted by the rubbed glass rod, so we don't know yet.\nThe polystyrene strip is attracted by BOTH oppositely charged rods, so it is neither positively nor negatively charged.",
+          mode: "confirm", tags: ["both_attract"], flow: true
+        },
+        {
+          prior: { plasticCharge: "Positive", glassCharge: "Negative" },
+          r1: { obs: "Attracts", conc: "Negatively Charged" },
+          r1Reason: "The polystyrene strip is attracted by the rubbed plastic rod, so it is negatively charged.",
+          r2: { obs: "Attracts", conc: "Not Identified" },
+          r2Reason: "The polystyrene strip is attracted by BOTH oppositely charged rods, so it is neither positively nor negatively charged.",
+          mode: "revise", tags: ["peer_helped", "both_attract"], flow: false
+        }
+      ];
+
+      let filled = 0;
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        if (existing[g]?.round1) continue;
+        const tpl = templates[(g - 1) % templates.length];
+        await writePath(`${teacherActiveClass}/groups/${g}`, {
+          groupId: g, members: [String(g * 2 - 1), String(g * 2)],
+          priorRecall: tpl.prior, round1: tpl.r1, round1Reasoning: tpl.r1Reason,
+          round2: tpl.r2, round2Reasoning: tpl.r2Reason,
+          growthMode: tpl.mode, reflectionTags: tpl.tags, flowchartCompleted: tpl.flow,
+          r1Timestamp: Date.now() - 60000, r2Timestamp: Date.now()
+        });
+        filled++;
+      }
+      showToast(`⚡ Auto-filled ${filled} missing demo group(s) in ${teacherActiveClass}!`);
+    }
+
+    async function clearClassData() {
+      const ctrl = getClassControl(teacherActiveClass);
+      if (!confirm(`Clear ALL data for ${teacherActiveClass}?`)) return;
+      if (!confirm(`Double check: Reset ${teacherActiveClass}? (Group count = ${ctrl.groupCount} preserved)`)) return;
+      await writePath(`${teacherActiveClass}`, {
+        control: {
+          groupCount: ctrl.groupCount, paused: false, step1Unlocked: true,
+          step2Unlocked: false, step3Unlocked: false, step4Unlocked: false, step5Unlocked: false,
+          anonymousMode: false, focusPrompt: ""
+        }
+      });
+      showToast(`🗑️ Cleared ${teacherActiveClass} data (kept ${ctrl.groupCount} groups).`);
+    }
+
+    function exportClassCSV() {
+      const ctrl = getClassControl(teacherActiveClass);
+      const groupsMap = lessonData[teacherActiveClass]?.groups || {};
+      const quizzesMap = lessonData[teacherActiveClass]?.quizzes || {};
+      const lines = [["Section", "Class", "Group/No", "PlasticRecall", "GlassRecall", "R1_Obs", "R1_Conc", "R2_Obs", "R2_Conc", "GrowthMode", "Flowchart", "Score/Reasoning"].join(",")];
+
+      for (let g = 1; g <= ctrl.groupCount; g++) {
+        const gd = groupsMap[g];
+        if (!gd) continue;
+        lines.push([
+          "GroupLab", teacherActiveClass, `G${g}`,
+          gd.priorRecall?.plasticCharge || "", gd.priorRecall?.glassCharge || "",
+          gd.round1?.obs || "", gd.round1?.conc || "",
+          gd.round2?.obs || "", gd.round2?.conc || "",
+          gd.growthMode || "", gd.flowchartCompleted ? "Yes" : "No",
+          `"${(gd.round2Reasoning || gd.round1Reasoning || "").replace(/"/g, '""')}"`
+        ].join(","));
+      }
+      Object.values(quizzesMap).forEach(q => {
+        if (!q) return;
+        lines.push(["Quiz5Min", teacherActiveClass, `#${q.classNo}(G${q.groupId})`, q.answers?.[0]||"", q.answers?.[1]||"", q.answers?.[2]||"", q.answers?.[3]||"", q.answers?.[4]||"", "", "", "", `${q.score}/${q.total}`].join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `F3_Electrostatics_ESR_${teacherActiveClass}.csv`;
+      a.click();
+      showToast(`📥 Exported CSV for ${teacherActiveClass}!`);
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY) || "null");
+        if (saved && saved.className && saved.groupId && saved.classNo) {
+          student = saved;
+          document.getElementById("loginModal").classList.add("hidden");
+          document.getElementById("switchIdentityBtn").classList.remove("hidden");
+          updateStudentIdentityBadge();
+        }
+      } catch {}
+      refreshLoginGroupOptions();
+      setGrowthMode("revise", true);
+      applyLanguage();
+      switchStudentStep(1, true);
+      initFirebaseWithProbe();
+    });
+  </script>
+</body>
+</html>
